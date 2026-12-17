@@ -7,7 +7,7 @@ import pytest
 from psycopg import sql
 from pydantic import SecretStr
 
-from shield.access_matrix import ERRO, PROBES, Probe, run_probe, run_probes
+from shield.access_matrix import ERRO, PERMITIDO, PROBES, Probe, run_probe, run_probes
 from shield.config import Settings
 from shield.db import bootstrap
 
@@ -63,3 +63,20 @@ def test_bootstrap_e_idempotente(settings: Settings) -> None:
     bootstrap(settings)
     bootstrap(settings)
     assert all(r.ok for r in run_probes(settings))
+
+
+def test_sabotagem_permissao_a_mais_e_detectada(settings: Settings) -> None:
+    """Teste do teste: com um GRANT indevido, a matriz precisa acusar a falha."""
+    probe = PROBES[0]  # app_ai lendo raw_restricted (esperado: NEGADO)
+    with psycopg.connect(settings.admin_conninfo(), autocommit=True) as admin:
+        admin.execute("GRANT USAGE ON SCHEMA raw_restricted TO role_ai_readonly")
+        admin.execute("GRANT SELECT ON raw_restricted.raw_beneficiarios TO role_ai_readonly")
+    try:
+        sabotado = run_probe(settings, probe)
+        assert sabotado.status == PERMITIDO
+        assert not sabotado.ok
+    finally:
+        with psycopg.connect(settings.admin_conninfo(), autocommit=True) as admin:
+            admin.execute("REVOKE SELECT ON raw_restricted.raw_beneficiarios FROM role_ai_readonly")
+            admin.execute("REVOKE USAGE ON SCHEMA raw_restricted FROM role_ai_readonly")
+    assert run_probe(settings, probe).ok

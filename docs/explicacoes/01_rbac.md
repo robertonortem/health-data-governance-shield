@@ -8,6 +8,8 @@ Como usar este arquivo: em cada pergunta há um **Entendendo** (orientação cur
 
 > **Entendendo:** no PostgreSQL, para ler uma tabela o usuário precisa de duas permissões: `USAGE` no schema (a "pasta") e `SELECT` na tabela. A role da IA (`role_ai_readonly`) só recebeu `USAGE` no schema `gold_analytics`. Nunca recebeu nada em `raw_restricted`. Então, mesmo que o código Python monte um SQL errado ou malicioso, quem executa é o banco, e o banco recusa com `permission denied`. A proteção não depende do código estar certo: ela está **no banco**.
 >
+> **Cuidado com um exagero comum:** sem `USAGE`, a IA não lê o **conteúdo**, mas ainda consegue ver os **nomes** das tabelas, porque o catálogo do sistema (`pg_catalog`, `information_schema`) é legível por todos. Por isso o `sql_guard` (semana 4) também bloqueia consultas ao catálogo.
+>
 > **Onde ver:** `sql/01_schemas_and_roles.sql` (os `GRANT`) e a primeira linha da matriz em `uv run shield db check`.
 
 **Minha explicação:**
@@ -16,7 +18,7 @@ Como usar este arquivo: em cada pergunta há um **Entendendo** (orientação cur
 
 ## 2. Qual a diferença entre a role de grupo e o usuário de login, e por que separar?
 
-> **Entendendo:** a **role de grupo** (`role_ai_readonly`) é como um "cargo": guarda as permissões, mas ninguém entra no banco com ela (`NOLOGIN`). O **usuário de login** (`app_ai`) é a "pessoa": tem senha e se conecta, e herda as permissões por ser membro do grupo. Separar permite trocar a senha, criar um segundo usuário (por exemplo, para outro serviço) ou desligar um acesso sem mexer nas permissões, e as permissões ficam documentadas num lugar só.
+> **Entendendo:** a **role de grupo** (`role_ai_readonly`) é como um "cargo": guarda as permissões, mas ninguém entra no banco com ela (`NOLOGIN`). O **usuário de login** (`app_ai`) é a "pessoa": tem senha e se conecta, e herda as permissões por ser membro do grupo. Separar permite três coisas: (1) as permissões ficam definidas **uma vez só**, no cargo; (2) dá para criar um segundo usuário (por exemplo, outro serviço de IA) que herda exatamente as mesmas permissões; (3) dá para bloquear um usuário específico (`ALTER ROLE app_ai NOLOGIN`) sem afetar os outros. Atenção: só trocar a senha não exige mexer nas permissões em nenhum dos dois modelos; a vantagem real é reaproveitar e isolar.
 >
 > **Onde ver:** `LOGIN_ROLES` em `src/shield/db.py`.
 
@@ -40,7 +42,7 @@ Como usar este arquivo: em cada pergunta há um **Entendendo** (orientação cur
 > - **Alguém dá permissão a mais:** um `GRANT SELECT ON raw_restricted... TO role_ai_readonly` feito à mão, para "resolver rápido" um problema. Foi o que fizemos de propósito na sabotagem: o `db check` pegou.
 > - **A aplicação usa o usuário errado:** se o gateway se conectar como `app_etl` ou como administrador, as permissões da IA não valem.
 > - **Senha vazada:** quem tiver a senha do `app_etl` lê os dados brutos.
-> - **Uma view mal escrita na Gold:** se uma view expuser CPF, a IA consegue ler, porque tem permissão na view.
+> - **Uma view mal escrita na Gold:** se uma view expuser CPF, a IA consegue ler, porque tem permissão na view. O motivo técnico: por padrão, uma view roda com os privilégios do **dono** da view, não de quem consulta. Desde o PostgreSQL 15 existe a opção `security_invoker`, que inverte isso.
 >
 > Para cada cenário, pense também em **como detectar ou evitar**: rodar o `db check` no CI, usar uma senha por ambiente e testar o que cada view da Gold retorna.
 
@@ -54,7 +56,7 @@ Como usar este arquivo: em cada pergunta há um **Entendendo** (orientação cur
 > - Um erro qualquer (por exemplo, tabela inexistente) conta como **ERRO**, não como NEGADO. Assim o teste não passa "por sorte".
 > - Toda tentativa termina com rollback: nada fica gravado.
 >
-> E a prova de que o teste não é decorativo: quando demos permissão a mais de propósito, ele **falhou**.
+> E a prova de que o teste não é decorativo: o teste `test_sabotagem_permissao_a_mais_e_detectada` dá uma permissão a mais de propósito, confere que a matriz **acusa a falha** e depois desfaz. É um "teste do teste".
 >
 > **Onde ver:** `tests/integration/test_rbac.py` e `run_probe` em `src/shield/access_matrix.py`.
 
