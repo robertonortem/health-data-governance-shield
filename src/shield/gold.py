@@ -18,6 +18,18 @@ VIEWS_GOLD = (
 LIMITE_MAXIMO = 200
 
 
+def executar_como_ia(
+    settings: Settings, sql_validado: str
+) -> tuple[list[str], list[tuple[Any, ...]]]:
+    """Executa SQL que já passou pelo sql_guard, como app_ai (read_only, timeout de 5s)."""
+    conninfo = settings.conninfo(AI_USER, settings.login_password(AI_USER))
+    with psycopg.connect(conninfo) as conn, conn.cursor() as cur:
+        # Texto regenerado pelo validador a partir da árvore, não entrada crua do usuário.
+        cur.execute(sql_validado.encode())
+        colunas = [c.name for c in cur.description or []]
+        return colunas, cur.fetchall()
+
+
 def ler_view(
     settings: Settings, view: str, limite: int = 20
 ) -> tuple[list[str], list[tuple[Any, ...]]]:

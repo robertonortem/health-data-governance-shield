@@ -1,6 +1,6 @@
 [project]
 name = "health-data-governance-shield"
-version = "0.0.1"
+version = "0.1.0"
 description = "Governança de dados, mascaramento LGPD e gateway de IA local governado para dados de saúde (100% sintéticos)."
 readme = "README.md"
 license = "MIT"
@@ -15,6 +15,7 @@ dependencies = [
     "validate-docbr>=2.0.1",
     "pandera[pandas]>=0.36.0",
     "pyyaml>=6.0.5",
+    "sqlglot>=30.40.0",
 ]
 
 [project.scripts]

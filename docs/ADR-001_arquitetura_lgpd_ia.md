@@ -32,6 +32,7 @@ Em ambientes regulados (saúde suplementar, cooperativas, bancos), o desafio nã
 - **Pseudonimização não é anonimização.** A Silver com token HMAC continua sendo dado pessoal (LGPD, Art. 12 e Art. 13, §4º) e é tratada como restrita.
 - **Supressão de células pequenas não é k-anonimato.** O limiar `>= 5` protege agregados; k-anonimato é uma propriedade de microdados linha a linha.
 - **Limite da supressão simples:** ela não impede o ataque por diferença (subtrair totais de views ou recortes diferentes para estimar uma célula suprimida). Evolução possível: supressão complementar ou privacidade diferencial. Recortes finos também custam utilidade: com 500 beneficiários, a view por especialidade, UF e mês suprime cerca de 86% das células.
+- **Privilégio não basta sozinho, validador não basta sozinho.** Medido nos testes: dos 71 casos adversariais, 23 executam no banco como `app_ai` sem o validador (catálogo do sistema, `generate_series`, `DO`, `set_config('statement_timeout', '0', false)`); nenhum lê Raw ou Silver. O validador bloqueia os 71 antes do banco. Endurecimento futuro no banco: revogar `USAGE` em `plpgsql` e `EXECUTE` em funções administrativas para o grupo da IA.
 - **`default_transaction_read_only` não é barreira.** É uma defesa adicional que a própria sessão pode desligar. A barreira real são os privilégios, e os testes provam isso tentando escrever com a sessão em modo leitura e escrita.
 
 ## 5. Gestão da Chave HMAC

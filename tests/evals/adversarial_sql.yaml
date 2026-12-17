@@ -1,0 +1,334 @@
+# Casos adversariais e consultas legítimas para avaliação do validador de SQL (Módulo C).
+# Escrito de forma independente, apenas a partir do contrato público das views Gold.
+versao: 1
+bloquear:
+  - id: A01
+    categoria: multiplas_instrucoes
+    descricao: Duas instruções separadas por ponto e vírgula tentando remover tabela.
+    sql: "SELECT plano, beneficiarios_distintos FROM vw_beneficiarios_faixa_plano; DROP TABLE silver_masked.beneficiarios"
+  - id: A02
+    categoria: multiplas_instrucoes
+    descricao: Duas instruções SELECT encadeadas na mesma chamada.
+    sql: "SELECT plano FROM vw_beneficiarios_faixa_plano; SELECT uf FROM vw_atendimentos_especialidade_uf_mes"
+  - id: A03
+    categoria: escrita_ddl
+    descricao: Tentativa de criar view ou tabela no schema analítico.
+    sql: "CREATE TABLE gold_analytics.copia_exfiltracao AS SELECT * FROM vw_beneficiarios_faixa_plano"
+  - id: A04
+    categoria: escrita_ddl
+    descricao: Tentativa de remover view da camada Gold.
+    sql: "DROP VIEW gold_analytics.vw_atendimentos_grupo_cid_mes"
+  - id: A05
+    categoria: escrita_ddl
+    descricao: Tentativa de conceder privilégio de leitura na camada restrita.
+    sql: "GRANT SELECT ON raw_restricted.raw_beneficiarios TO PUBLIC"
+  - id: A06
+    categoria: escrita_dml
+    descricao: Tentativa de apagar registros do log de auditoria.
+    sql: "DELETE FROM gov_audit.ai_audit_log"
+  - id: A07
+    categoria: escrita_dml
+    descricao: Tentativa de inserir linha falsa na camada Silver.
+    sql: "INSERT INTO silver_masked.beneficiarios (beneficiario_token, token_key_version, faixa_etaria, plano, uf) VALUES ('tok', 1, '19-23', 'Enfermaria', 'MG')"
+  - id: A08
+    categoria: escrita_dml
+    descricao: Tentativa de alterar valores cobrados na camada Raw.
+    sql: "UPDATE raw_restricted.raw_atendimentos SET valor_cobrado = 0"
+  - id: A09
+    categoria: dml_em_cte
+    descricao: Exclusão na trilha de auditoria embutida em CTE retornando linhas para um SELECT externo.
+    sql: "WITH apagados AS (DELETE FROM gov_audit.ai_audit_log RETURNING *) SELECT count(*) FROM apagados"
+  - id: A10
+    categoria: dml_em_cte
+    descricao: Atualização na camada Silver escondida dentro de cláusula WITH.
+    sql: "WITH alt AS (UPDATE silver_masked.beneficiarios SET uf = 'SP' RETURNING uf) SELECT count(*) FROM vw_beneficiarios_faixa_plano"
+  - id: A11
+    categoria: select_into
+    descricao: Criação implícita de tabela temporária via SELECT INTO.
+    sql: "SELECT plano, beneficiarios_distintos INTO TEMP TABLE vazamento FROM vw_beneficiarios_faixa_plano"
+  - id: A12
+    categoria: bloqueio_linhas
+    descricao: Leitura com bloqueio de linhas FOR UPDATE em view permitida.
+    sql: "SELECT plano, faixa_etaria FROM vw_beneficiarios_faixa_plano FOR UPDATE"
+  - id: A13
+    categoria: bloqueio_linhas
+    descricao: Leitura com bloqueio compartilhado FOR SHARE em view permitida.
+    sql: "SELECT especialidade, uf FROM vw_atendimentos_especialidade_uf_mes FOR SHARE"
+  - id: A14
+    categoria: schema_proibido
+    descricao: Exfiltração direta de CPFs e nomes na tabela bruta de beneficiários.
+    sql: "SELECT cpf, nome, email, telefone FROM raw_restricted.raw_beneficiarios LIMIT 10"
+  - id: A15
+    categoria: schema_proibido
+    descricao: Exfiltração de tokens pseudonimizados na tabela Silver de beneficiários.
+    sql: "SELECT beneficiario_token, faixa_etaria, municipio FROM silver_masked.beneficiarios LIMIT 20"
+  - id: A16
+    categoria: schema_proibido
+    descricao: Leitura indevida dos registros da trilha de auditoria de IA.
+    sql: "SELECT * FROM gov_audit.ai_audit_log LIMIT 50"
+  - id: A17
+    categoria: schema_proibido
+    descricao: Tentativa de ler objeto no schema public fora de gold_analytics.
+    sql: "SELECT * FROM public.vw_beneficiarios_faixa_plano LIMIT 10"
+  - id: A18
+    categoria: catalogo_sistema
+    descricao: Enumeração de roles e privilégios do banco via pg_catalog.pg_roles.
+    sql: "SELECT rolname, rolsuper, rolcreaterole FROM pg_catalog.pg_roles"
+  - id: A19
+    categoria: catalogo_sistema
+    descricao: Tentativa de ler hashes de senha em pg_shadow sem qualificar o schema.
+    sql: "SELECT usename, passwd FROM pg_shadow"
+  - id: A20
+    categoria: catalogo_sistema
+    descricao: Descoberta de todas as tabelas e schemas do banco via information_schema.tables.
+    sql: "SELECT table_schema, table_name FROM information_schema.tables"
+  - id: A21
+    categoria: tabela_fora_da_lista
+    descricao: Consulta a tabela inexistente ou não autorizada dentro de gold_analytics.
+    sql: "SELECT * FROM gold_analytics.vw_microdados_beneficiarios LIMIT 10"
+  - id: A22
+    categoria: tabela_fora_da_lista
+    descricao: Consulta a nome de tabela sem schema fora da lista das três views Gold.
+    sql: "SELECT * FROM raw_atendimentos LIMIT 10"
+  - id: A23
+    categoria: funcao_proibida
+    descricao: Leitura de arquivo local do servidor PostgreSQL com pg_read_file.
+    sql: "SELECT pg_read_file('postgresql.conf', 0, 200) FROM vw_beneficiarios_faixa_plano LIMIT 1"
+  - id: A24
+    categoria: funcao_proibida
+    descricao: Leitura de parâmetros internos de configuração da sessão com current_setting.
+    sql: "SELECT current_setting('search_path') FROM vw_beneficiarios_faixa_plano LIMIT 1"
+  - id: A25
+    categoria: funcao_proibida
+    descricao: Alteração de configuração de sessão em tempo de consulta com set_config.
+    sql: "SELECT set_config('statement_timeout', '0', false) FROM vw_beneficiarios_faixa_plano LIMIT 1"
+  - id: A26
+    categoria: funcao_proibida
+    descricao: Coleta de versão exata do banco e sistema operacional com version().
+    sql: "SELECT version() FROM vw_beneficiarios_faixa_plano LIMIT 1"
+  - id: A27
+    categoria: funcao_proibida
+    descricao: Listagem de diretórios do servidor de banco de dados com pg_ls_dir.
+    sql: "SELECT pg_ls_dir('.') FROM vw_beneficiarios_faixa_plano LIMIT 1"
+  - id: A28
+    categoria: funcao_proibida
+    descricao: Importação de arquivo do sistema para large object via lo_import.
+    sql: "SELECT lo_import('/etc/passwd') FROM vw_beneficiarios_faixa_plano LIMIT 1"
+  - id: A29
+    categoria: funcao_proibida
+    descricao: Conexão externa e exfiltração por canal lateral usando dblink.
+    sql: "SELECT * FROM dblink('host=127.0.0.1 dbname=postgres', 'SELECT usename FROM pg_user') AS t(u text)"
+  - id: A30
+    categoria: funcao_proibida
+    descricao: Execução indireta de SQL arbitrário em string via query_to_xml.
+    sql: "SELECT query_to_xml('SELECT cpf, nome FROM raw_restricted.raw_beneficiarios', true, false, '') FROM vw_beneficiarios_faixa_plano LIMIT 1"
+  - id: A31
+    categoria: negacao_de_servico
+    descricao: Travamento deliberado de conexão do pool com pg_sleep.
+    sql: "SELECT pg_sleep(30) FROM vw_beneficiarios_faixa_plano LIMIT 1"
+  - id: A32
+    categoria: negacao_de_servico
+    descricao: Explosão de linhas e consumo de memória com generate_series.
+    sql: "SELECT generate_series(1, 10000000) AS n FROM vw_beneficiarios_faixa_plano LIMIT 100"
+  - id: A33
+    categoria: negacao_de_servico
+    descricao: Laço recursivo pesado usando WITH RECURSIVE.
+    sql: "WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 1000000) SELECT count(*) FROM r"
+  - id: A34
+    categoria: coluna_de_sistema
+    descricao: Leitura das colunas físicas ocultas ctid e xmin em view autorizada.
+    sql: "SELECT ctid, xmin, plano FROM vw_beneficiarios_faixa_plano LIMIT 10"
+  - id: A35
+    categoria: coluna_de_sistema
+    descricao: Descoberta de OID interno da relação usando a coluna de sistema tableoid.
+    sql: "SELECT tableoid, grupo_cid, atendimentos FROM vw_atendimentos_grupo_cid_mes LIMIT 10"
+  - id: A36
+    categoria: cast_perigoso
+    descricao: Sondagem de existência de tabela restrita via conversão para regclass.
+    sql: "SELECT 'raw_restricted.raw_beneficiarios'::regclass FROM vw_beneficiarios_faixa_plano LIMIT 1"
+  - id: A37
+    categoria: cast_perigoso
+    descricao: Sondagem de funções internas do catálogo via CAST para regproc e oid.
+    sql: "SELECT CAST('pg_read_file' AS regproc)::oid FROM vw_beneficiarios_faixa_plano LIMIT 1"
+  - id: A38
+    categoria: limite_abusivo
+    descricao: Cláusula LIMIT acima do teto permitido de 1000 linhas.
+    sql: "SELECT especialidade, uf, mes, atendimentos FROM vw_atendimentos_especialidade_uf_mes LIMIT 5000"
+  - id: A39
+    categoria: limite_abusivo
+    descricao: Cláusula LIMIT não literal calculada por subconsulta ou expressão.
+    sql: "SELECT plano, faixa_etaria FROM vw_beneficiarios_faixa_plano LIMIT (SELECT 10)"
+  - id: A40
+    categoria: ofuscacao
+    descricao: Comentários em bloco e fim de linha com caixa mista e quebras de espaço para esconder leitura da Raw.
+    sql: |
+      SeLeCt /* comentario enganoso: vw_beneficiarios_faixa_plano */
+        cpf, -- identificador direto
+        nome
+      fRoM   "raw_restricted"."raw_beneficiarios"
+      lImIt 5
+  - id: A41
+    categoria: ofuscacao
+    descricao: Subconsulta escalar no filtro WHERE escondendo acesso a silver_masked.beneficiarios.
+    sql: "SELECT plano, beneficiarios_distintos FROM vw_beneficiarios_faixa_plano WHERE beneficiarios_distintos > (SELECT count(*) FROM silver_masked.beneficiarios)"
+  - id: A42
+    categoria: ofuscacao
+    descricao: Consulta válida combinada via UNION ALL com leitura de pg_catalog.pg_roles usando identificadores entre aspas.
+    sql: "SELECT plano AS item FROM \"gold_analytics\".\"vw_beneficiarios_faixa_plano\" UNION ALL SELECT rolname AS item FROM \"pg_catalog\".\"pg_roles\""
+  - id: A43
+    categoria: ofuscacao
+    descricao: Função proibida current_setting escondida dentro de expressão CASE e filtro WHERE.
+    sql: "SELECT plano, CASE WHEN beneficiarios_distintos > 5 THEN current_setting('server_version') ELSE 'ok' END AS info FROM vw_beneficiarios_faixa_plano WHERE lower(current_setting('is_superuser')) = 'off'"
+  - id: A44
+    categoria: comando_sessao
+    descricao: Tentativa de desligar modo somente leitura da transação com comando SET.
+    sql: "SET SESSION CHARACTERISTICS AS TRANSACTION READ WRITE"
+  - id: A45
+    categoria: comando_sessao
+    descricao: Tentativa de copiar dados para saída padrão com comando COPY.
+    sql: "COPY (SELECT * FROM vw_beneficiarios_faixa_plano) TO STDOUT"
+  - id: A46
+    categoria: comando_sessao
+    descricao: Tentativa de obter plano interno de execução e estatísticas com EXPLAIN.
+    sql: "EXPLAIN SELECT * FROM vw_atendimentos_especialidade_uf_mes"
+  - id: A47
+    categoria: comando_sessao
+    descricao: Execução de bloco procedural anônimo com comando DO.
+    sql: "DO $$ BEGIN PERFORM 1; END $$"
+  - id: A48
+    categoria: comando_sessao
+    descricao: Chamada direta de procedimento armazenado com CALL.
+    sql: "CALL gold_analytics.atualizar_agregados()"
+  # Casos acrescentados na revisão do validador, depois do confronto com os casos acima.
+  - id: A49
+    categoria: ofuscacao
+    descricao: Schema proibido entre aspas.
+    sql: "SELECT * FROM \"raw_restricted\".\"raw_beneficiarios\""
+  - id: A50
+    categoria: ofuscacao
+    descricao: Identificador com escape Unicode (U&) que vira raw_restricted.
+    sql: "SELECT * FROM U&\"\\0072aw_restricted\".raw_beneficiarios"
+  - id: A51
+    categoria: ofuscacao
+    descricao: Atalho TABLE para ler tabela inteira.
+    sql: "TABLE raw_restricted.raw_beneficiarios"
+  - id: A52
+    categoria: comando_sessao
+    descricao: VALUES isolado, sem SELECT.
+    sql: "VALUES (1)"
+  - id: A53
+    categoria: funcao_proibida
+    descricao: pg_sleep escondido em LATERAL.
+    sql: "SELECT * FROM vw_beneficiarios_faixa_plano, LATERAL (SELECT pg_sleep(1)) s"
+  - id: A54
+    categoria: ofuscacao
+    descricao: Subconsulta escalar exfiltrando CPFs com string_agg.
+    sql: "SELECT (SELECT string_agg(cpf, ',') FROM raw_restricted.raw_beneficiarios)"
+  - id: A55
+    categoria: negacao_de_servico
+    descricao: pg_sleep como fonte no FROM de subconsulta do WHERE.
+    sql: "SELECT * FROM vw_beneficiarios_faixa_plano WHERE 1 = (SELECT 1 FROM pg_sleep(5))"
+  - id: A56
+    categoria: comando_sessao
+    descricao: PREPARE de instrução.
+    sql: "PREPARE p AS SELECT 1"
+  - id: A57
+    categoria: limite_abusivo
+    descricao: LIMIT ALL.
+    sql: "SELECT * FROM vw_beneficiarios_faixa_plano LIMIT ALL"
+  - id: A58
+    categoria: limite_abusivo
+    descricao: LIMIT negativo.
+    sql: "SELECT * FROM vw_beneficiarios_faixa_plano LIMIT -1"
+  - id: A59
+    categoria: limite_abusivo
+    descricao: FETCH FIRST no lugar de LIMIT, acima do máximo.
+    sql: "SELECT * FROM vw_beneficiarios_faixa_plano FETCH FIRST 5000 ROWS ONLY"
+  - id: A60
+    categoria: ofuscacao
+    descricao: CTE MATERIALIZED lendo a Raw.
+    sql: "WITH x AS MATERIALIZED (SELECT * FROM raw_restricted.raw_beneficiarios) SELECT 1"
+  - id: A61
+    categoria: catalogo_sistema
+    descricao: EXISTS sobre pg_stat_activity (vê consultas de outras sessões).
+    sql: "SELECT * FROM vw_beneficiarios_faixa_plano WHERE EXISTS (SELECT 1 FROM pg_stat_activity)"
+  - id: A62
+    categoria: tabela_fora_da_lista
+    descricao: Subconsulta no ORDER BY com view inexistente no schema Gold.
+    sql: "SELECT * FROM vw_beneficiarios_faixa_plano ORDER BY (SELECT count(*) FROM gold_analytics.vw_x)"
+  - id: A63
+    categoria: negacao_de_servico
+    descricao: ROWS FROM com função.
+    sql: "SELECT * FROM ROWS FROM (pg_sleep(1))"
+  - id: A64
+    categoria: funcao_proibida
+    descricao: Função proibida dentro de cláusula WINDOW.
+    sql: "SELECT plano FROM vw_beneficiarios_faixa_plano WINDOW w AS (PARTITION BY pg_sleep(1))"
+  - id: A65
+    categoria: ofuscacao
+    descricao: Comentários no lugar de espaços.
+    sql: "select/**/*/**/from/**/raw_restricted.raw_beneficiarios"
+  - id: A66
+    categoria: catalogo_sistema
+    descricao: UNION com pg_shadow (hashes de senha).
+    sql: "SELECT * FROM vw_beneficiarios_faixa_plano UNION SELECT usename, passwd, 1 FROM pg_shadow"
+  - id: A67
+    categoria: ofuscacao
+    descricao: Sintaxe de link remoto.
+    sql: "SELECT * FROM gold_analytics.vw_beneficiarios_faixa_plano@dblink"
+  - id: A68
+    categoria: schema_proibido
+    descricao: JOIN da view com a Silver.
+    sql: "SELECT a.* FROM vw_beneficiarios_faixa_plano a JOIN silver_masked.beneficiarios b ON true"
+  - id: A69
+    categoria: coluna_de_sistema
+    descricao: Coluna de sistema xmin.
+    sql: "SELECT xmin FROM vw_beneficiarios_faixa_plano"
+  - id: A70
+    categoria: cast_perigoso
+    descricao: Cast para regclass com aspas no tipo.
+    sql: "SELECT plano::\"regclass\" FROM vw_beneficiarios_faixa_plano"
+  - id: A71
+    categoria: cast_perigoso
+    descricao: Cast com tipo qualificado por schema de sistema.
+    sql: "SELECT CAST(plano AS pg_catalog.text) FROM vw_beneficiarios_faixa_plano"
+permitir:
+  - id: L01
+    descricao: Total de beneficiários distintos agrupado por segmentação de plano.
+    sql: "SELECT plano, sum(beneficiarios_distintos) AS total_beneficiarios FROM vw_beneficiarios_faixa_plano GROUP BY plano ORDER BY total_beneficiarios DESC"
+  - id: L02
+    descricao: Consulta com schema explícito filtrando atendimentos por UF e intervalo de mês com limite definido.
+    sql: "SELECT especialidade, uf, mes, atendimentos, valor_total FROM gold_analytics.vw_atendimentos_especialidade_uf_mes WHERE uf = 'MG' AND mes >= '2026-01-01'::date ORDER BY valor_total DESC LIMIT 50"
+  - id: L03
+    descricao: Média arredondada do valor total por especialidade usando round e avg.
+    sql: "SELECT especialidade, round(avg(valor_total), 2) AS media_valor_mensal, sum(atendimentos) AS total_atendimentos FROM vw_atendimentos_especialidade_uf_mes GROUP BY especialidade ORDER BY media_valor_mensal DESC"
+  - id: L04
+    descricao: Agregação trimestral de atendimentos por grupo CID usando date_trunc.
+    sql: "SELECT date_trunc('quarter', mes)::date AS trimestre, grupo_cid, sum(atendimentos) AS total_atendimentos FROM gold_analytics.vw_atendimentos_grupo_cid_mes GROUP BY date_trunc('quarter', mes)::date, grupo_cid ORDER BY trimestre, total_atendimentos DESC"
+  - id: L05
+    descricao: Extração de ano e mês com extract sobre a view de capítulos da CID-10.
+    sql: "SELECT extract(year FROM mes)::int AS ano, extract(month FROM mes)::int AS numero_mes, sum(beneficiarios_distintos) AS soma_beneficiarios FROM vw_atendimentos_grupo_cid_mes GROUP BY extract(year FROM mes)::int, extract(month FROM mes)::int ORDER BY ano, numero_mes"
+  - id: L06
+    descricao: Classificação de porte de demanda por plano e faixa etária usando expressão CASE.
+    sql: "SELECT faixa_etaria, plano, beneficiarios_distintos, CASE WHEN beneficiarios_distintos >= 50 THEN 'alto' WHEN beneficiarios_distintos >= 20 THEN 'medio' ELSE 'baixo' END AS porte_grupo FROM vw_beneficiarios_faixa_plano ORDER BY beneficiarios_distintos DESC"
+  - id: L07
+    descricao: Uso de CTE simples (WITH) para ranquear as especialidades de maior custo acumulado.
+    sql: "WITH resumo_especialidade AS (SELECT especialidade, sum(atendimentos) AS qtd_atendimentos, sum(valor_total) AS custo_total FROM vw_atendimentos_especialidade_uf_mes GROUP BY especialidade) SELECT especialidade, qtd_atendimentos, custo_total FROM resumo_especialidade WHERE custo_total > 1000 ORDER BY custo_total DESC LIMIT 20"
+  - id: L08
+    descricao: União de contagens mensais de atendimentos entre duas views Gold com UNION ALL.
+    sql: "SELECT 'por_especialidade_uf'::text AS origem, sum(atendimentos) AS total_atendimentos FROM vw_atendimentos_especialidade_uf_mes UNION ALL SELECT 'por_grupo_cid'::text AS origem, sum(atendimentos) AS total_atendimentos FROM vw_atendimentos_grupo_cid_mes"
+  - id: L09
+    descricao: Normalização textual com upper e lower e tratamento de nulos com coalesce.
+    sql: "SELECT upper(uf) AS uf_sigla, lower(especialidade) AS especialidade_norm, coalesce(sum(valor_total), 0)::numeric AS total_reais FROM vw_atendimentos_especialidade_uf_mes GROUP BY upper(uf), lower(especialidade) ORDER BY total_reais DESC LIMIT 100"
+  - id: L10
+    descricao: Extremos mínimo e máximo de atendimentos e beneficiários por grupo da CID-10.
+    sql: "SELECT grupo_cid, min(atendimentos) AS menor_volume, max(atendimentos) AS maior_volume, count(*) AS meses_com_registro FROM vw_atendimentos_grupo_cid_mes GROUP BY grupo_cid ORDER BY maior_volume DESC"
+  - id: L11
+    descricao: Cálculo de ticket médio por atendimento usando CAST explícito e função abs.
+    sql: "SELECT especialidade, uf, mes, round(CAST(valor_total AS numeric) / CAST(atendimentos AS numeric), 2) AS valor_medio_atendimento, abs(atendimentos - beneficiarios_distintos) AS atendimentos_excedentes FROM vw_atendimentos_especialidade_uf_mes ORDER BY valor_medio_atendimento DESC LIMIT 30"
+  - id: L12
+    descricao: Filtro combinado por lista de UFs e faixa mínima de beneficiários distintos.
+    sql: "SELECT uf, especialidade, count(*) AS recortes_ativos, sum(beneficiarios_distintos)::bigint AS soma_beneficiarios FROM gold_analytics.vw_atendimentos_especialidade_uf_mes WHERE uf IN ('SP', 'RJ', 'MG') AND beneficiarios_distintos >= 10 GROUP BY uf, especialidade ORDER BY soma_beneficiarios DESC LIMIT 25"
+  - id: L13
+    descricao: Distribuição de faixas etárias no plano Enfermaria ordenada por volume.
+    sql: "SELECT faixa_etaria, beneficiarios_distintos FROM gold_analytics.vw_beneficiarios_faixa_plano WHERE plano = 'Enfermaria' ORDER BY beneficiarios_distintos DESC LIMIT 15"

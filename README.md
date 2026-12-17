@@ -1,61 +1,111 @@
 # Health Data Governance Shield
 
-Demonstração reproduzível em código de como separar dados de saúde com PII do consumo analítico e de IA local, com privilégio mínimo imposto pelo próprio PostgreSQL e conformidade com a LGPD.
+[![CI](https://github.com/robertonortem/health-data-governance-shield/actions/workflows/ci.yml/badge.svg)](https://github.com/robertonortem/health-data-governance-shield/actions/workflows/ci.yml)
+![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
+![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-336791)
+![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green)
 
-> Em construção: v0.1.0 prevista para a semana 4. 100% dados sintéticos.
+Demonstração reproduzível de como separar dados de saúde com dados pessoais do consumo analítico e de IA, com privilégio mínimo imposto pelo próprio PostgreSQL, alinhada à LGPD. **Todos os dados são sintéticos.**
 
-## O que já está provado
+A pergunta que o projeto responde: *como deixar um assistente de IA consultar dados de saúde sem que ele consiga ver quem é o paciente, mesmo que alguém tente enganá-lo?* A resposta não está no prompt: está no banco, em camadas, e cada camada tem um teste que prova que ela funciona.
 
-- A role de IA é bloqueada pelo próprio PostgreSQL (`permission denied`) ao tentar ler dados com PII, e isso é verificado automaticamente em teste de integração.
+```mermaid
+flowchart LR
+    GEN["Gerador sintético<br/>(semente fixa)"] -->|app_etl| RAW[("raw_restricted<br/>dados pessoais")]
+    RAW -->|"Quality Gate<br/>(Pandera)"| Q[("quarentena<br/>só chave + regras")]
+    RAW -->|"HMAC · redação · faixa etária"| SIL[("silver_masked<br/>pseudonimizada")]
+    SIL -->|"agregação + supressão < 5"| GOLD[("gold_analytics<br/>3 views")]
+    SQL["SQL de fora"] -->|"sql_guard (AST)"| GOLD
+    GOLD -->|"app_ai: só SELECT<br/>nas 3 views"| IA(("IA / analista"))
+```
 
-## Como rodar
+## O que está provado (v0.1.0)
 
-Pré-requisitos: Docker, Python 3.12+ e `uv`.
+Cada linha abaixo é um teste automático que roda no CI contra um PostgreSQL 17 real (testcontainers).
 
-Copie o arquivo de variáveis de ambiente e edite as senhas locais em `.env`:
+| Controle | Como é provado |
+|---|---|
+| A IA não lê dados pessoais | `app_ai` recebe `permission denied` na Raw e na Silver; só tem `SELECT` nas 3 views Gold, concedido view a view. |
+| Modo somente leitura não é a barreira | O teste desliga o read-only da sessão e tenta escrever: quem barra é o privilégio. |
+| Permissão a mais é detectada | Teste de sabotagem concede um privilégio indevido e confirma que a matriz de acesso acusa. |
+| Dados ruins não passam | 3 tipos de anomalia injetados (~3%) vão para a quarentena; atendimento de beneficiário barrado também é barrado. |
+| Nenhum dado pessoal chega à Silver ou à Gold | Hypothesis gera massas aleatórias e procura CPF, nome, e-mail e telefone em todo campo; um teste de integração varre o banco. Removendo a redação de propósito, os testes reprovam (provado). |
+| Células pequenas somem | Na borda: com 4 beneficiários a linha não aparece, com 5 aparece. |
+| Catálogo é contrato | Toda coluna do banco tem classificação LGPD; coluna nova sem classificação reprova o CI. |
+| SQL malicioso é barrado | `sql_guard` bloqueia **71 de 71** casos adversariais e aceita as 13 consultas legítimas, que depois rodam no banco como `app_ai`. |
 
-- Linux e macOS (ou Git Bash no Windows): `cp .env.example .env`
-- Windows (PowerShell): `Copy-Item .env.example .env`
+**Defesa em profundidade, medida.** Rodando os 71 ataques direto no banco como `app_ai`, sem o validador, **23 executam**. Nenhum lê a Raw ou a Silver (o privilégio segura), mas passam leitura do catálogo do sistema, `generate_series` gigante, blocos `DO` e `set_config('statement_timeout', '0', false)`, que desliga o tempo limite da própria sessão. Nem o privilégio nem o validador bastam sozinhos.
 
-Em seguida, suba o banco, instale o ambiente, aplique os privilégios e rode as verificações:
+## Como rodar (menos de 5 minutos)
+
+Pré-requisitos: Docker, [uv](https://docs.astral.sh/uv/) e Git.
 
 ```bash
-docker compose up -d
+git clone https://github.com/robertonortem/health-data-governance-shield.git
+cd health-data-governance-shield
 uv sync
-uv run shield db init
-uv run shield db check
+uv run shield setup            # cria o .env com senhas e chave HMAC aleatórias
+docker compose up -d --wait    # PostgreSQL 17 só em 127.0.0.1:5433
+uv run shield db init          # schemas, roles, tabelas e views
+uv run shield db check         # matriz de acesso: tudo deve estar ✔
+```
+
+Pipeline completo com dados sintéticos:
+
+```bash
+uv run shield data generate --seed 42 --beneficiarios 500   # Raw, como app_etl
+uv run shield data check                                    # Quality Gate e quarentena
+uv run shield data transform                                # Silver pseudonimizada
+uv run shield gold show vw_beneficiarios_faixa_plano        # Gold, lida como app_ai
+uv run shield catalog check                                 # catálogo x banco
+```
+
+Validador de SQL:
+
+```bash
+uv run shield guard "SELECT plano, sum(beneficiarios_distintos) FROM vw_beneficiarios_faixa_plano GROUP BY plano" --executar
+uv run shield guard "SELECT set_config('statement_timeout', '0', false)"   # BLOQUEADO
+```
+
+Testes (sobem um PostgreSQL descartável sozinhos):
+
+```bash
 uv run pytest
 ```
 
-## Dados sintéticos e quarentena
+Para desligar o banco: `docker compose down` (os dados ficam no volume `shield-pgdata`; `docker compose down -v` apaga).
 
-```bash
-uv run shield db init
-uv run shield data generate --seed 42 --beneficiarios 500
-uv run shield data check
-uv run shield catalog check
+## Decisões e precisão conceitual
+
+- **Pseudonimização não é anonimização.** O token HMAC-SHA256 com chave secreta continua sendo dado pessoal (LGPD, art. 12 e art. 13, §4º): quem tem a chave e uma lista de CPFs recalcula os tokens. Por isso a Silver também é restrita.
+- **Supressão de células pequenas não é k-anonimato**, e supressão simples não impede ataque por diferença entre recortes. Há também custo de utilidade: com 500 beneficiários, a view por especialidade, UF e mês esconde cerca de 86% das células.
+- **A chave HMAC fica no Python**, nunca em SQL, para não aparecer em logs do banco. Cada token guarda a versão da chave (rotação).
+- **O SQL executado é o regenerado da árvore validada**, nunca o texto recebido.
+- **Sem dados reais, sem custo.** Tudo roda localmente; nenhuma API paga.
+
+Detalhes em [docs/ADR-001](docs/ADR-001_arquitetura_lgpd_ia.md) e no plano em [docs/SPEC.md](docs/SPEC.md).
+
+## Estrutura
+
+```
+sql/                 01 schemas e roles · 02 Raw · 03 quarentena · 04 Silver · 05 views Gold
+src/shield/          synthetic · carga · quality · catalog · privacy · silver · gold · sql_guard · cli
+governance/          data_catalog.yaml (classificação LGPD por coluna)
+tests/unit/          regras puras, catálogo, validador, fuzzing
+tests/property/      Hypothesis: nenhum dado pessoal chega à Silver
+tests/integration/   PostgreSQL real: privilégios, pipeline, supressão, defesa em profundidade
+tests/evals/         adversarial_sql.yaml (71 ataques, 13 consultas legítimas)
+docs/                SPEC, ADRs e explicações do autor por módulo
 ```
 
-- `uv run shield db init`: cria ou atualiza os esquemas, roles, privilégios, tabelas da camada Raw e a tabela `raw_restricted.quarentena`.
-- `uv run shield data generate --seed 42 --beneficiarios 500`: apaga e recarrega as tabelas da Raw e a quarentena com massa 100% sintética e reprodutível, com cerca de 3% de anomalias injetadas e data de corte fixa em 30/06/2026.
-- `uv run shield data check`: valida os registros da Raw com Pandera e regras de negócio e grava em `raw_restricted.quarentena` apenas `tabela_origem`, `chave` e `regras_falhas`, sem copiar dados pessoais.
-- `uv run shield catalog check`: compara `governance/data_catalog.yaml` com as colunas reais do banco e falha se alguma coluna da Raw não estiver classificada.
+## Qualidade e segurança do próprio repositório
 
-## Silver e Gold
+CI com ruff, mypy (estrito), bandit, pip-audit, gitleaks, zizmor e pytest; actions fixadas por SHA; Dependabot com período de espera de 7 dias; imagem do PostgreSQL fixada por digest; banco exposto só em `127.0.0.1`.
 
-```bash
-uv run shield data transform
-uv run shield gold show vw_atendimentos_especialidade_uf_mes
-```
+## Próximos passos (v1.0.0)
 
-O comando `shield data transform` lê da Raw apenas os registros fora da quarentena, não seleciona `nome`, `email` nem `telefone`, converte `data_nascimento` em faixa etária da ANS e calcula `beneficiario_token` em Python com HMAC-SHA256. Como registro pseudonimizado continua sendo dado pessoal pela LGPD, `silver_masked` permanece restrita e `gold_analytics` expõe somente views agregadas que suprimem grupos com menos de 5 beneficiários distintos. O comando `shield gold show` executa a leitura conectando como `app_ai`, que tem `SELECT` apenas nas views da Gold e nenhuma permissão na Raw ou na Silver.
-
-## Documentação
-
-- [docs/SPEC.md](docs/SPEC.md)
-- [docs/ADR-001_arquitetura_lgpd_ia.md](docs/ADR-001_arquitetura_lgpd_ia.md)
-- [docs/ADR-002_cascata_especialistas_ia_local.md](docs/ADR-002_cascata_especialistas_ia_local.md)
+Gateway de IA local em CPU ([ADR-002](docs/ADR-002_cascata_especialistas_ia_local.md)): filtro de PII na pergunta, roteamento por embeddings para consultas aprovadas, trilha de auditoria somente-inserção, API e interface simples. A IA escolhe uma consulta aprovada e preenche parâmetros; ela não escreve SQL.
 
 ## Licença
 
-MIT. Veja o arquivo [LICENSE](LICENSE).
+MIT. Veja [LICENSE](LICENSE).

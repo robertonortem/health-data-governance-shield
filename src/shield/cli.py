@@ -16,9 +16,11 @@ from shield.carga import carregar
 from shield.catalog import verificar_catalogo
 from shield.config import Settings
 from shield.db import bootstrap
-from shield.gold import VIEWS_GOLD, ler_view
+from shield.gold import VIEWS_GOLD, executar_como_ia, ler_view
 from shield.quality import executar_quality_gate
+from shield.setup_env import gerar_env
 from shield.silver import processar_silver
+from shield.sql_guard import validar
 from shield.synthetic import gerar_massa
 
 _CONNECTION_ERROR_MESSAGE = (
@@ -196,6 +198,44 @@ def catalog_check() -> None:
         table.add_row(d.tabela, d.coluna, d.problema)
     console.print(table)
     raise typer.Exit(code=1)
+
+
+@app.command("guard")
+def guard(
+    consulta: str = typer.Argument(help="SQL a validar"),
+    executar: bool = typer.Option(
+        False, "--executar", help="Se permitido, executa como app_ai e mostra até 20 linhas."
+    ),
+) -> None:
+    """Valida um SQL com o sql_guard (AST, listas do que é permitido, LIMIT máximo)."""
+    veredito = validar(consulta)
+    if not veredito.permitido or veredito.sql is None:
+        console.print(f"[red]BLOQUEADO[/red]: {escape(veredito.motivo)}")
+        raise typer.Exit(code=1)
+    console.print(f"[green]PERMITIDO[/green]. SQL que vai ao banco:\n{escape(veredito.sql)}")
+    if not executar:
+        return
+    try:
+        colunas, linhas = executar_como_ia(Settings(), veredito.sql)
+    except psycopg.OperationalError:
+        _abort_connection_error()
+    table = Table(title="Resultado (como app_ai)")
+    for coluna in colunas:
+        table.add_column(coluna)
+    for linha in linhas[:20]:
+        table.add_row(*(str(v) for v in linha))
+    console.print(table)
+
+
+@app.command("setup")
+def setup() -> None:
+    """Cria o .env local com senhas e chave HMAC aleatórias (não sobrescreve um existente)."""
+    try:
+        destino = gerar_env()
+    except FileExistsError as erro:
+        console.print(f"[yellow]{escape(str(erro))}[/yellow]")
+        raise typer.Exit(code=1) from None
+    console.print(f"[green].env criado[/green] em {escape(str(destino))} (fora do Git).")
 
 
 @app.command("version")
