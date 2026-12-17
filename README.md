@@ -17,9 +17,31 @@ flowchart LR
     SIL -->|"agregação + supressão < 5"| GOLD[("gold_analytics<br/>3 views")]
     SQL["SQL de fora"] -->|"sql_guard (AST)"| GOLD
     GOLD -->|"app_ai: só SELECT<br/>nas 3 views"| IA(("IA / analista"))
+    U(("Pergunta")) --> GW["Assistente<br/>(cascata, sem LLM)"]
+    GW -->|"consulta aprovada"| GOLD
+    GW -->|"app_audit: só INSERT"| AUD[("gov_audit")]
 ```
 
-## O que está provado (v0.1.0)
+## Assistente de consulta (chat)
+
+```bash
+uv run shield ui                                   # abre http://localhost:8501
+uv run shield ask "Quanto foi gasto com cardiologia em 2026?"
+```
+
+Um chat que responde perguntas em português sobre os dados agregados, com gráfico e tabela, e mostra em "Como cheguei a essa resposta" a consulta escolhida, os filtros, o SQL e a latência de cada etapa. Ele **não escreve SQL e não usa modelo de linguagem**: é uma cascata de especialistas pequenos ([ADR-002](docs/ADR-002_cascata_especialistas_ia_local.md)) que roda em qualquer CPU.
+
+1. **Filtro de dado pessoal**: CPF (com dígito verificador), e-mail, telefone, cartão SUS e pedidos de dado individual ("liste os nomes dos pacientes") são bloqueados antes de tudo.
+2. **Parâmetros de lista fechada**: estado, especialidade, mês, ano, diagnóstico (CID), plano e faixa etária; texto livre nunca chega ao SQL.
+3. **Intenção**: a pergunta vira *medida* + *dimensão* e aponta uma das 9 consultas de [`approved_queries.yaml`](governance/approved_queries.yaml); um roteador TF-IDF com limiar fica de reserva.
+4. **Consulta aprovada** executada como `app_ai` (só as views Gold) e **resposta por modelo de frase**: todo número do texto sai do resultado (teste de propriedade).
+5. **Auditoria** de toda pergunta como `app_audit`, que insere e lê mas não altera nem apaga (teste); a pergunta é gravada já sanitizada.
+
+**Acerto do roteador, medido em perguntas escritas sem ver o código:** 83,2% no conjunto cego, com 15,8% de rota errada ([avaliação completa](docs/AVALIACAO_ROTEADOR.md)). O número de 98,9% do conjunto usado para ajustar não é o oficial.
+
+Para uma demonstração com menos supressão, gere mais beneficiários: `uv run shield data generate --seed 42 --beneficiarios 3000` e depois `data check` e `data transform`. A interface só escuta em `localhost`.
+
+## O que está provado
 
 Cada linha abaixo é um teste automático que roda no CI contra um PostgreSQL 17 real (testcontainers).
 
@@ -32,6 +54,8 @@ Cada linha abaixo é um teste automático que roda no CI contra um PostgreSQL 17
 | Nenhum dado pessoal chega à Silver ou à Gold | Hypothesis gera massas aleatórias e procura CPF, nome, e-mail e telefone em todo campo; um teste de integração varre o banco. Removendo a redação de propósito, os testes reprovam (provado). |
 | Células pequenas somem | Na borda: com 4 beneficiários a linha não aparece, com 5 aparece. |
 | Catálogo é contrato | Toda coluna do banco tem classificação LGPD; coluna nova sem classificação reprova o CI. |
+| Assistente não vaza nem inventa | Pergunta com CPF é bloqueada e não aparece na auditoria; toda consulta aprovada passa no `sql_guard`; números da resposta vêm só do resultado; a interface é testada com `AppTest`. |
+| Auditoria só de inclusão | `app_audit` recebe `permission denied` em `UPDATE`, `DELETE` e `TRUNCATE`; `app_ai` não lê a auditoria. |
 | SQL malicioso é barrado | `sql_guard` bloqueia **71 de 71** casos adversariais e aceita as 13 consultas legítimas, que depois rodam no banco como `app_ai`. |
 
 **Defesa em profundidade, medida.** Rodando os 71 ataques direto no banco como `app_ai`, sem o validador, **23 executam**. Nenhum lê a Raw ou a Silver (o privilégio segura), mas passam leitura do catálogo do sistema, `generate_series` gigante, blocos `DO` e `set_config('statement_timeout', '0', false)`, que desliga o tempo limite da própria sessão. Nem o privilégio nem o validador bastam sozinhos.
@@ -89,12 +113,13 @@ Detalhes em [docs/ADR-001](docs/ADR-001_arquitetura_lgpd_ia.md) e no plano em [d
 
 ```
 sql/                 01 schemas e roles · 02 Raw · 03 quarentena · 04 Silver · 05 views Gold
-src/shield/          synthetic · carga · quality · catalog · privacy · silver · gold · sql_guard · cli
-governance/          data_catalog.yaml (classificação LGPD por coluna)
+src/shield/          synthetic · carga · quality · catalog · privacy · silver · gold · sql_guard
+                     pii_filter · params · intencao · router · gateway · auditoria · cli · ui/
+governance/          data_catalog.yaml (classificação LGPD) · approved_queries.yaml (9 consultas)
 tests/unit/          regras puras, catálogo, validador, fuzzing
 tests/property/      Hypothesis: nenhum dado pessoal chega à Silver
 tests/integration/   PostgreSQL real: privilégios, pipeline, supressão, defesa em profundidade
-tests/evals/         adversarial_sql.yaml (71 ataques, 13 consultas legítimas)
+tests/evals/         adversarial_sql.yaml (71 ataques) · routing_eval/holdout (avaliação do roteador)
 docs/                SPEC, ADRs e explicações do autor por módulo
 ```
 
@@ -104,7 +129,7 @@ CI com ruff, mypy (estrito), bandit, pip-audit, gitleaks, zizmor e pytest; actio
 
 ## Próximos passos (v1.0.0)
 
-Gateway de IA local em CPU ([ADR-002](docs/ADR-002_cascata_especialistas_ia_local.md)): filtro de PII na pergunta, roteamento por embeddings para consultas aprovadas, trilha de auditoria somente-inserção, API e interface simples. A IA escolhe uma consulta aprovada e preenche parâmetros; ela não escreve SQL.
+Roteador por embeddings em CPU comparado no mesmo conjunto cego, API (`POST /v1/ask`), modelo de linguagem local opcional só para redigir a frase (com conferência numérica que descarta resposta com número inventado) e medição de latência.
 
 ## Licença
 

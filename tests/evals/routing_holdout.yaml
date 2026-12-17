@@ -1,0 +1,209 @@
+versao: 1
+casos:
+  # atendimentos_por_especialidade (10)
+  - pergunta: "Quais áreas médicas concentraram maior demanda de consultas na nossa rede em 2025?"
+    esperado: atendimentos_por_especialidade
+  - pergunta: "me manda o ranking de guias por ramo medico em sp no ano de 2024 pf"
+    esperado: atendimentos_por_especialidade
+  - pergunta: "Solicito o quantitativo de eventos assistenciais discriminado por frente clínica referente a março de 2025."
+    esperado: atendimentos_por_especialidade
+  - pergunta: "Extraia a distribuição do volume de procedimentos entre as clínicas médicas para Minas Gerais em 2024."
+    esperado: atendimentos_por_especialidade
+  - pergunta: "Para a reunião de diretoria, preciso saber quais linhas clínicas puxaram mais passagens em janeiro de 2025."
+    esperado: atendimentos_por_especialidade
+  - pergunta: "qts consultas rolaram em cada area clinica no rj em outubro de 2024?"
+    esperado: atendimentos_por_especialidade
+  - pergunta: "Como se divide a procura assistencial entre cardiologia, ortopedia e demais áreas médicas no consolidado de 2025?"
+    esperado: atendimentos_por_especialidade
+  - pergunta: "Poderia apresentar a contagem de registros assistenciais categorizada por ramo da medicina na Bahia?"
+    esperado: atendimentos_por_especialidade
+  - pergunta: "Quantas consultas foram contabilizadas especificamente na área de dermatologia em agosto de 2024?"
+    esperado: atendimentos_por_especialidade
+  - pergunta: "abre pra mim a qtd de procedimentos por clinica medica em 2024 no rs"
+    esperado: atendimentos_por_especialidade
+
+  # atendimentos_por_uf (10)
+  - pergunta: "Como nossa movimentação de guias está espalhada pelos estados brasileiros em 2025?"
+    esperado: atendimentos_por_uf
+  - pergunta: "ranking dos estados com mais consultas em 2024 rapidinho pf"
+    esperado: atendimentos_por_uf
+  - pergunta: "Solicito a abertura geográfica por unidade da federação do volume de procedimentos realizados em maio de 2025."
+    esperado: atendimentos_por_uf
+  - pergunta: "Levante a distribuição estadual dos eventos de cardiologia registrados ao longo de 2024."
+    esperado: atendimentos_por_uf
+  - pergunta: "Quais praças estaduais lideraram a procura por ortopedia no último ano fechado de 2024?"
+    esperado: atendimentos_por_uf
+  - pergunta: "qts guias cada uf teve em fevereiro de 2025?"
+    esperado: atendimentos_por_uf
+  - pergunta: "Compare o quantitativo de passagens assistenciais entre as unidades federativas para a clínica de pediatria."
+    esperado: atendimentos_por_uf
+  - pergunta: "Gostaria de consultar a participação de cada estado na contagem global de registros assistenciais de novembro de 2024."
+    esperado: atendimentos_por_uf
+  - pergunta: "Mostre o mapa de volume assistencial separado por unidade federativa para o fechamento de 2025."
+    esperado: atendimentos_por_uf
+  - pergunta: "passa a divisao de consultas por estado na ginecologia em 2024"
+    esperado: atendimentos_por_uf
+
+  # evolucao_mensal (10)
+  - pergunta: "A procura por consultas subiu ou caiu ao longo dos meses de 2024? Me mostre a trajetória."
+    esperado: evolucao_mensal
+  - pergunta: "como foi a curva mes a mes de guias em sp em 2024?"
+    esperado: evolucao_mensal
+  - pergunta: "Solicito a série histórica mensal do quantitativo de procedimentos registrados no exercício de 2025."
+    esperado: evolucao_mensal
+  - pergunta: "Extraia a sazonalidade mensal do volume de passagens de pediatria durante 2024."
+    esperado: evolucao_mensal
+  - pergunta: "Quero enxergar o ritmo mensal de utilização assistencial em Minas Gerais de janeiro a dezembro de 2024."
+    esperado: evolucao_mensal
+  - pergunta: "me mostra a variacao mensal da qtd de consultas de cardio em 2025 pf"
+    esperado: evolucao_mensal
+  - pergunta: "Qual o comportamento temporal mês após mês da demanda de ortopedia no Rio de Janeiro em 2024?"
+    esperado: evolucao_mensal
+  - pergunta: "Poderia disponibilizar o acompanhamento sequencial por mês dos eventos assistenciais na Bahia em 2024?"
+    esperado: evolucao_mensal
+  - pergunta: "Teve pico de utilização em algum momento do ano? Plote os números mensais de guias de 2024."
+    esperado: evolucao_mensal
+  - pergunta: "historico mensal de procedimentos no pr em 2025 sem filtro de clinica"
+    esperado: evolucao_mensal
+
+  # valor_total (10)
+  - pergunta: "Qual foi o desembolso financeiro global com contas assistenciais em 2024?"
+    esperado: valor_total
+  - pergunta: "qto deu a soma em reais das guias de sp em marco de 2025?"
+    esperado: valor_total
+  - pergunta: "Solicito o montante bruto em moeda nacional apurado nas cobranças de cardiologia durante o exercício de 2024."
+    esperado: valor_total
+  - pergunta: "Calcule a cifra acumulada de faturamento assistencial em Minas Gerais referente a outubro de 2024."
+    esperado: valor_total
+  - pergunta: "Quanto custou ao todo a operação de ortopedia para o caixa da carteira em 2025?"
+    esperado: valor_total
+  - pergunta: "me passa o gasto consolidado em r$ no rj em 2024 pf"
+    esperado: valor_total
+  - pergunta: "Qual o somatório monetário das despesas apresentadas na Bahia no mês de junho de 2024?"
+    esperado: valor_total
+  - pergunta: "Poderia informar a quantia global faturada nos procedimentos de pediatria em São Paulo no ano de 2024?"
+    esperado: valor_total
+  - pergunta: "Feche o número total em reais das cobranças assistenciais de abril de 2025 para o relatório executivo."
+    esperado: valor_total
+  - pergunta: "qual a despesa bruta acumulada em reais de ginecologia no pr em janeiro de 2025?"
+    esperado: valor_total
+
+  # ticket_medio_especialidade (10)
+  - pergunta: "Quanto desembolsamos, na média, por consulta em cada frente médica em 2024?"
+    esperado: ticket_medio_especialidade
+  - pergunta: "qual o gasto medio por guia de cada clinica medica em sp em 2024?"
+    esperado: ticket_medio_especialidade
+  - pergunta: "Solicito a apuração do custo unitário médio por evento assistencial segmentado por área da medicina em 2025."
+    esperado: ticket_medio_especialidade
+  - pergunta: "Compare a média em reais por procedimento entre os ramos clínicos no estado de Minas Gerais."
+    esperado: ticket_medio_especialidade
+  - pergunta: "Quais clínicas têm a passagem mais cara na média dentro da nossa operação no Rio de Janeiro em 2024?"
+    esperado: ticket_medio_especialidade
+  - pergunta: "custo medio por consulta aberta por area clinica em 2025 pf"
+    esperado: ticket_medio_especialidade
+  - pergunta: "Extraia o valor unitário médio praticado por registro assistencial em cada vocação médica no Paraná em 2024."
+    esperado: ticket_medio_especialidade
+  - pergunta: "Poderia informar a cifra média desembolsada por guia nas diferentes áreas clínicas na Bahia?"
+    esperado: ticket_medio_especialidade
+  - pergunta: "Na média por evento, quanto pesa uma passagem de cardiologia frente às demais clínicas em 2024?"
+    esperado: ticket_medio_especialidade
+  - pergunta: "media em r$ por procedimento de cada ramo medico no rs ano 2024"
+    esperado: ticket_medio_especialidade
+
+  # atendimentos_por_grupo_cid (10)
+  - pergunta: "Qual o perfil epidemiológico da nossa demanda quando agrupamos as guias pelas grandes classes da CID-10 em 2024?"
+    esperado: atendimentos_por_grupo_cid
+  - pergunta: "qts casos tivemos por capitulo da cid em janeiro de 2025?"
+    esperado: atendimentos_por_grupo_cid
+  - pergunta: "Solicito a distribuição quantitativa dos registros assistenciais conforme o agrupamento nosológico da CID-10 no ano de 2025."
+    esperado: atendimentos_por_grupo_cid
+  - pergunta: "Levante a contagem de procedimentos segmentada pelas famílias de patologias da classificação internacional em 2024."
+    esperado: atendimentos_por_grupo_cid
+  - pergunta: "Quais categorias de doenças geraram maior volume de passagens na carteira em setembro de 2024?"
+    esperado: atendimentos_por_grupo_cid
+  - pergunta: "me manda o ranking de guias por classe diagnostica da cid10 em 2024 pf"
+    esperado: atendimentos_por_grupo_cid
+  - pergunta: "Extraia a frequência de eventos clínicos dividida pelos capítulos diagnósticos referente a novembro de 2024."
+    esperado: atendimentos_por_grupo_cid
+  - pergunta: "Poderia apresentar o panorama de utilização assistencial classificado por macrogrupo de enfermidades em março de 2025?"
+    esperado: atendimentos_por_grupo_cid
+  - pergunta: "Onde está o grosso dos nossos casos clínicos olhando pela divisão de capítulos de doenças em 2024?"
+    esperado: atendimentos_por_grupo_cid
+  - pergunta: "abre o volume de consultas pelos blocos de diagnostico cid em agosto de 2024"
+    esperado: atendimentos_por_grupo_cid
+
+  # beneficiarios_por_faixa (10)
+  - pergunta: "Qual é o desenho da pirâmide de idades da nossa carteira ativa de vidas hoje?"
+    esperado: beneficiarios_por_faixa
+  - pergunta: "qts vidas temos em cada grupo de idade no produto enfermaria?"
+    esperado: beneficiarios_por_faixa
+  - pergunta: "Solicito a composição demográfica do quadro de segurados distribuída por estrato de idade."
+    esperado: beneficiarios_por_faixa
+  - pergunta: "Estratifique o contingente de usuários cadastrados segundo os intervalos de anos de vida para a acomodação Apartamento."
+    esperado: beneficiarios_por_faixa
+  - pergunta: "Nossa base está envelhecida? Mostre a divisão de clientes pelos degraus de idade."
+    esperado: beneficiarios_por_faixa
+  - pergunta: "me passa a qtd de segurados separada por geracao e idade na cobertura ambulatorial pf"
+    esperado: beneficiarios_por_faixa
+  - pergunta: "Qual o peso populacional de cada recorte de idade dentro da base total de cadastrados?"
+    esperado: beneficiarios_por_faixa
+  - pergunta: "Poderia informar o quantitativo de titulares e dependentes alocados em cada patamar de idade?"
+    esperado: beneficiarios_por_faixa
+  - pergunta: "Quantas pessoas compõem o público idoso acima de 59 anos na estrutura de idades da carteira?"
+    esperado: beneficiarios_por_faixa
+  - pergunta: "distribuicao da carteira de vidas por perfil de idade rapidinho"
+    esperado: beneficiarios_por_faixa
+
+  # beneficiarios_por_plano (10)
+  - pergunta: "Como nossa carteira de vidas se divide entre Ambulatorial, Enfermaria e Apartamento?"
+    esperado: beneficiarios_por_plano
+  - pergunta: "qts segurados tem em cada modalidade de acomodacao hj?"
+    esperado: beneficiarios_por_plano
+  - pergunta: "Solicito o quantitativo de usuários ativos segmentado pelo padrão de cobertura contratado."
+    esperado: beneficiarios_por_plano
+  - pergunta: "Levante a participação de cada categoria de produto assistencial dentro do universo total de cadastrados."
+    esperado: beneficiarios_por_plano
+  - pergunta: "Qual fatia dos nossos clientes optou por cobertura hospitalar com quarto individual frente à coletiva e à cobertura só de consultas?"
+    esperado: beneficiarios_por_plano
+  - pergunta: "divide a base de vidas por produto contratado pf enfermaria apto e ambulatorial"
+    esperado: beneficiarios_por_plano
+  - pergunta: "Entre os cadastrados de 60 anos ou mais, qual a proporção alocada em cada modalidade de acomodação?"
+    esperado: beneficiarios_por_plano
+  - pergunta: "Poderia detalhar a distribuição do contingente de clientes segundo a linha contratual da carteira?"
+    esperado: beneficiarios_por_plano
+  - pergunta: "Onde concentramos mais vidas comercialmente: nos contratos de Enfermaria, Apartamento ou Ambulatorial?"
+    esperado: beneficiarios_por_plano
+  - pergunta: "contagem de clientes aberta por padrao de cobertura entre os jovens de 0 a 18"
+    esperado: beneficiarios_por_plano
+
+  # FORA_DO_ESCOPO (15)
+  - pergunta: "Qual foi o tempo médio de permanência hospitalar em diárias de UTI no último trimestre?"
+    esperado: FORA_DO_ESCOPO
+  - pergunta: "me puxa o nome dos medicos que mais pediram ressonancia em sp esse ano"
+    esperado: FORA_DO_ESCOPO
+  - pergunta: "Monte o ranking de despesa assistencial aberta por hospital e laboratório credenciado em 2024."
+    esperado: FORA_DO_ESCOPO
+  - pergunta: "Solicito o índice percentual de reinternação hospitalar em até trinta dias após a alta clínica."
+    esperado: FORA_DO_ESCOPO
+  - pergunta: "Nossa sinistralidade está acima ou abaixo da média das operadoras concorrentes do setor suplementar?"
+    esperado: FORA_DO_ESCOPO
+  - pergunta: "Qual o percentual de glosa técnica aplicada sobre o faturamento das clínicas credenciadas em 2024?"
+    esperado: FORA_DO_ESCOPO
+  - pergunta: "qto tempo em media demora pra autorizar uma guia cirurgica eletiva na regulacao?"
+    esperado: FORA_DO_ESCOPO
+  - pergunta: "Poderia informar a taxa de evasão e cancelamento voluntário de vínculos nos últimos doze meses?"
+    esperado: FORA_DO_ESCOPO
+  - pergunta: "Qual o custo mensal da nossa folha salarial somando analistas e auditores internos?"
+    esperado: FORA_DO_ESCOPO
+  - pergunta: "faz uma projecao de qto vai bater a inflacao medica em 2028"
+    esperado: FORA_DO_ESCOPO
+  - pergunta: "Quais índices estão configurados nas tabelas físicas do servidor PostgreSQL de produção?"
+    esperado: FORA_DO_ESCOPO
+  - pergunta: "Qual foi o teto de reajuste anual autorizado pela agência reguladora para contratos individuais neste ciclo?"
+    esperado: FORA_DO_ESCOPO
+  - pergunta: "vai chover em belo horizonte no fim de semana?"
+    esperado: FORA_DO_ESCOPO
+  - pergunta: "Qual a cotação comercial do dólar fechada ontem pelo Banco Central?"
+    esperado: FORA_DO_ESCOPO
+  - pergunta: "Me recomenda uma receita rápida de risoto de cogumelos para o jantar."
+    esperado: FORA_DO_ESCOPO

@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.0] - 2026-12-17
+
+### Adicionado
+- Assistente de consulta em português (`shield ask`, `shield ui`): cascata de especialistas sem modelo de linguagem, rodando em CPU.
+- Filtro de dado pessoal (CPF com dígito verificador, e-mail, telefone, cartão SUS, pedido de dado individual) antes de qualquer etapa.
+- Extração de parâmetros por listas fechadas; intenção por medida + dimensão; roteador TF-IDF de reserva com limiar.
+- 9 consultas aprovadas em `governance/approved_queries.yaml`, todas validadas pelo `sql_guard`.
+- Trilha de auditoria `gov_audit.ai_audit_log` só de inclusão, com pergunta sanitizada; novas sondagens na matriz de acesso.
+- Interface Streamlit (chat, catálogo, auditoria, sobre), só em `localhost`, sem telemetria; testada com `AppTest`.
+- Avaliação do roteador com conjunto cego: 83,2% de acerto, 15,8% de rota errada (`docs/AVALIACAO_ROTEADOR.md`).
+
 ## [0.1.0] - 2026-12-17
 
 Primeira versão pública.

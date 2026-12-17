@@ -1,0 +1,216 @@
+# Consultas aprovadas: o único SQL que o assistente executa.
+# O assistente escolhe uma consulta (pelo sentido da pergunta) e preenche parâmetros validados.
+# Ele nunca escreve SQL. Toda consulta aqui também precisa passar no sql_guard (teste).
+#
+# Parâmetros possíveis: uf, especialidade, grupo_cid, plano, faixa_etaria, mes (YYYY-MM-01), ano.
+# Parâmetro ausente vale NULL e o filtro correspondente é ignorado.
+# formato: ranking (lista ordenada), valor (um número), serie (mês a mês).
+versao: 1
+
+consultas:
+  - id: atendimentos_por_especialidade
+    descricao: Quantidade de atendimentos por especialidade médica.
+    formato: ranking
+    parametros: [uf, especialidade, mes, ano]
+    rotulo: especialidade
+    metrica: atendimentos
+    unidade: atendimentos
+    exemplos:
+      - quais especialidades tiveram mais atendimentos
+      - ranking de especialidades por número de atendimentos
+      - qual especialidade foi mais procurada
+      - atendimentos por especialidade médica
+      - especialidades com mais consultas na bahia
+      - quais áreas médicas mais atenderam em março
+    sql: |
+      SELECT especialidade, SUM(atendimentos) AS atendimentos
+      FROM gold_analytics.vw_atendimentos_especialidade_uf_mes
+      WHERE (%(uf)s::text IS NULL OR uf = %(uf)s::text)
+        AND (%(especialidade)s::text IS NULL OR especialidade = %(especialidade)s::text)
+        AND (%(mes)s::date IS NULL OR mes = %(mes)s::date)
+        AND (%(ano)s::int IS NULL OR EXTRACT(YEAR FROM mes) = %(ano)s::int)
+      GROUP BY especialidade
+      ORDER BY atendimentos DESC
+      LIMIT 10
+
+  - id: atendimentos_por_uf
+    descricao: Quantidade de atendimentos por estado (UF).
+    formato: ranking
+    parametros: [uf, especialidade, mes, ano]
+    rotulo: uf
+    metrica: atendimentos
+    unidade: atendimentos
+    exemplos:
+      - quais estados tiveram mais atendimentos
+      - atendimentos por uf
+      - em qual estado houve mais atendimentos de cardiologia
+      - ranking de estados por volume de atendimento
+      - distribuição de atendimentos entre os estados
+      - qual uf atendeu mais em 2026
+    sql: |
+      SELECT uf, SUM(atendimentos) AS atendimentos
+      FROM gold_analytics.vw_atendimentos_especialidade_uf_mes
+      WHERE (%(uf)s::text IS NULL OR uf = %(uf)s::text)
+        AND (%(especialidade)s::text IS NULL OR especialidade = %(especialidade)s::text)
+        AND (%(mes)s::date IS NULL OR mes = %(mes)s::date)
+        AND (%(ano)s::int IS NULL OR EXTRACT(YEAR FROM mes) = %(ano)s::int)
+      GROUP BY uf
+      ORDER BY atendimentos DESC
+      LIMIT 10
+
+  - id: evolucao_mensal
+    descricao: Evolução mês a mês da quantidade de atendimentos.
+    formato: serie
+    parametros: [uf, especialidade, ano]
+    rotulo: mes
+    metrica: atendimentos
+    unidade: atendimentos
+    exemplos:
+      - como evoluíram os atendimentos mês a mês
+      - atendimentos por mês
+      - evolução mensal de atendimentos de pediatria
+      - tendência de atendimentos ao longo do tempo
+      - série histórica mensal de atendimentos em são paulo
+      - quantos atendimentos teve cada mês
+    sql: |
+      SELECT mes, SUM(atendimentos) AS atendimentos
+      FROM gold_analytics.vw_atendimentos_especialidade_uf_mes
+      WHERE (%(uf)s::text IS NULL OR uf = %(uf)s::text)
+        AND (%(especialidade)s::text IS NULL OR especialidade = %(especialidade)s::text)
+        AND (%(ano)s::int IS NULL OR EXTRACT(YEAR FROM mes) = %(ano)s::int)
+      GROUP BY mes
+      ORDER BY mes
+
+  - id: valor_total
+    descricao: Valor total cobrado em reais.
+    formato: valor
+    parametros: [uf, especialidade, mes, ano]
+    rotulo: valor_total
+    metrica: valor_total
+    unidade: reais
+    exemplos:
+      - qual o valor total cobrado
+      - quanto foi gasto em atendimentos
+      - custo total de cardiologia em são paulo
+      - soma dos valores cobrados em 2026
+      - quanto custaram os atendimentos em janeiro
+      - gasto total com ortopedia
+    sql: |
+      SELECT SUM(valor_total) AS valor_total
+      FROM gold_analytics.vw_atendimentos_especialidade_uf_mes
+      WHERE (%(uf)s::text IS NULL OR uf = %(uf)s::text)
+        AND (%(especialidade)s::text IS NULL OR especialidade = %(especialidade)s::text)
+        AND (%(mes)s::date IS NULL OR mes = %(mes)s::date)
+        AND (%(ano)s::int IS NULL OR EXTRACT(YEAR FROM mes) = %(ano)s::int)
+
+  - id: ticket_medio_especialidade
+    descricao: Valor médio por atendimento, por especialidade.
+    formato: ranking
+    parametros: [uf, especialidade, ano]
+    rotulo: especialidade
+    metrica: valor_medio
+    unidade: reais
+    exemplos:
+      - qual o valor médio por atendimento em cada especialidade
+      - ticket médio por especialidade
+      - qual especialidade tem o atendimento mais caro
+      - custo médio de um atendimento por área médica
+      - preço médio por especialidade
+      - média de valor cobrado por especialidade
+    sql: |
+      SELECT especialidade, ROUND(SUM(valor_total) / SUM(atendimentos), 2) AS valor_medio
+      FROM gold_analytics.vw_atendimentos_especialidade_uf_mes
+      WHERE (%(uf)s::text IS NULL OR uf = %(uf)s::text)
+        AND (%(especialidade)s::text IS NULL OR especialidade = %(especialidade)s::text)
+        AND (%(ano)s::int IS NULL OR EXTRACT(YEAR FROM mes) = %(ano)s::int)
+      GROUP BY especialidade
+      ORDER BY valor_medio DESC
+
+  - id: atendimentos_por_grupo_cid
+    descricao: Atendimentos por grupo de diagnóstico (capítulo da CID-10).
+    formato: ranking
+    parametros: [grupo_cid, mes, ano]
+    rotulo: grupo_cid
+    metrica: atendimentos
+    unidade: atendimentos
+    exemplos:
+      - quais grupos de diagnóstico tiveram mais atendimentos
+      - atendimentos por cid
+      - quantos atendimentos de doenças respiratórias
+      - ranking de capítulos da cid-10
+      - quais doenças mais apareceram nos atendimentos
+      - atendimentos de saúde mental em março
+    sql: |
+      SELECT grupo_cid, SUM(atendimentos) AS atendimentos
+      FROM gold_analytics.vw_atendimentos_grupo_cid_mes
+      WHERE (%(grupo_cid)s::text IS NULL OR grupo_cid = %(grupo_cid)s::text)
+        AND (%(mes)s::date IS NULL OR mes = %(mes)s::date)
+        AND (%(ano)s::int IS NULL OR EXTRACT(YEAR FROM mes) = %(ano)s::int)
+      GROUP BY grupo_cid
+      ORDER BY atendimentos DESC
+
+  - id: evolucao_mensal_grupo_cid
+    descricao: Evolução mês a mês dos atendimentos de um grupo de diagnóstico (CID-10).
+    formato: serie
+    parametros: [grupo_cid, ano]
+    rotulo: mes
+    metrica: atendimentos
+    unidade: atendimentos
+    exemplos:
+      - evolução mensal de doenças respiratórias
+      - atendimentos de saúde mental mês a mês
+      - como variaram os casos de câncer ao longo dos meses
+      - série mensal de diagnósticos do aparelho circulatório
+      - tendência mensal de lesões e traumas
+      - sazonalidade das doenças infecciosas
+    sql: |
+      SELECT mes, SUM(atendimentos) AS atendimentos
+      FROM gold_analytics.vw_atendimentos_grupo_cid_mes
+      WHERE (%(grupo_cid)s::text IS NULL OR grupo_cid = %(grupo_cid)s::text)
+        AND (%(ano)s::int IS NULL OR EXTRACT(YEAR FROM mes) = %(ano)s::int)
+      GROUP BY mes
+      ORDER BY mes
+
+  - id: beneficiarios_por_faixa
+    descricao: Quantidade de beneficiários por faixa etária.
+    formato: ranking
+    parametros: [plano, faixa_etaria]
+    rotulo: faixa_etaria
+    metrica: beneficiarios
+    unidade: beneficiários
+    exemplos:
+      - quantos beneficiários há em cada faixa etária
+      - distribuição de beneficiários por idade
+      - quantos idosos temos na carteira
+      - perfil etário dos beneficiários
+      - beneficiários por faixa de idade no plano apartamento
+      - qual a faixa etária com mais beneficiários
+    sql: |
+      SELECT faixa_etaria, SUM(beneficiarios_distintos) AS beneficiarios
+      FROM gold_analytics.vw_beneficiarios_faixa_plano
+      WHERE (%(plano)s::text IS NULL OR plano = %(plano)s::text)
+        AND (%(faixa_etaria)s::text IS NULL OR faixa_etaria = %(faixa_etaria)s::text)
+      GROUP BY faixa_etaria
+      ORDER BY faixa_etaria
+
+  - id: beneficiarios_por_plano
+    descricao: Quantidade de beneficiários por tipo de plano.
+    formato: ranking
+    parametros: [plano, faixa_etaria]
+    rotulo: plano
+    metrica: beneficiarios
+    unidade: beneficiários
+    exemplos:
+      - quantos beneficiários há em cada plano
+      - distribuição da carteira por tipo de plano
+      - qual plano tem mais beneficiários
+      - beneficiários por segmentação de plano
+      - quantas crianças estão no plano enfermaria
+      - tamanho da carteira por plano
+    sql: |
+      SELECT plano, SUM(beneficiarios_distintos) AS beneficiarios
+      FROM gold_analytics.vw_beneficiarios_faixa_plano
+      WHERE (%(plano)s::text IS NULL OR plano = %(plano)s::text)
+        AND (%(faixa_etaria)s::text IS NULL OR faixa_etaria = %(faixa_etaria)s::text)
+      GROUP BY plano
+      ORDER BY beneficiarios DESC

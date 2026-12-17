@@ -1,0 +1,9 @@
+# Só nesta máquina: a interface consulta o banco e não deve ficar exposta na rede.
+[server]
+address = "localhost"
+port = 8501
+headless = false
+
+[browser]
+gatherUsageStats = false
+serverAddress = "localhost"

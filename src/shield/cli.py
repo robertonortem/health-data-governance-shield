@@ -1,7 +1,9 @@
 """Interface de linha de comando para inicialização e auditoria do banco."""
 
 import io
+import subprocess  # nosec B404
 import sys
+from pathlib import Path
 from typing import NoReturn
 
 import psycopg
@@ -14,8 +16,9 @@ import shield
 from shield.access_matrix import ProbeResult, run_probes
 from shield.carga import carregar
 from shield.catalog import verificar_catalogo
-from shield.config import Settings
+from shield.config import PROJECT_ROOT, Settings
 from shield.db import bootstrap
+from shield.gateway import perguntar
 from shield.gold import VIEWS_GOLD, executar_como_ia, ler_view
 from shield.quality import executar_quality_gate
 from shield.setup_env import gerar_env
@@ -225,6 +228,53 @@ def guard(
     for linha in linhas[:20]:
         table.add_row(*(str(v) for v in linha))
     console.print(table)
+
+
+@app.command("ask")
+def ask(pergunta: str = typer.Argument(help="Pergunta em português")) -> None:
+    """Pergunta ao assistente (mesma cascata da interface) e mostra a resposta."""
+    try:
+        resposta = perguntar(pergunta, Settings())
+    except psycopg.OperationalError:
+        _abort_connection_error()
+    console.print(f"[bold]{escape(resposta.texto)}[/bold]")
+    detalhes = f"status {resposta.status}"
+    if resposta.consulta_id:
+        detalhes += f" · consulta {resposta.consulta_id} · confiança {resposta.confianca:.0%}"
+    if resposta.parametros:
+        detalhes += f" · filtros {resposta.parametros}"
+    console.print(f"[dim]{escape(detalhes)}[/dim]")
+    for sugestao in resposta.sugestoes:
+        console.print(f"  - {escape(sugestao)}")
+
+
+@app.command("eval-routing")
+def eval_routing() -> None:
+    """Mede o roteador nos conjuntos de avaliação (sem banco)."""
+    from shield.routing_eval import avaliar
+
+    table = Table(title="Avaliação do roteador")
+    for coluna in ("Conjunto", "Perguntas", "Acerto", "Esclarecimento", "Rota errada"):
+        table.add_column(coluna)
+    for nome in ("routing_eval", "routing_holdout"):
+        m = avaliar(PROJECT_ROOT / "tests" / "evals" / f"{nome}.yaml")
+        table.add_row(
+            nome, str(len(m.casos)), f"{m.acuracia:.1%}", f"{m.taxa_esclarecimento:.1%}",
+            f"{m.taxa_rota_errada:.1%}",
+        )  # fmt: skip
+    console.print(table)
+
+
+@app.command("ui")
+def ui() -> None:
+    """Abre a interface web (Streamlit) em http://localhost:8501."""
+    app_path = Path(__file__).resolve().parent / "ui" / "app.py"
+    # argumentos fixos, sem entrada do usuário
+    comando = [
+        sys.executable, "-m", "streamlit", "run", str(app_path),
+        "--server.address", "localhost", "--browser.gatherUsageStats", "false",
+    ]  # fmt: skip
+    subprocess.run(comando, check=False)  # noqa: S603  # nosec B603
 
 
 @app.command("setup")

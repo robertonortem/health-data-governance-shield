@@ -111,6 +111,18 @@ PROBES: tuple[Probe, ...] = (
         ("SELECT cpf FROM raw_restricted.raw_beneficiarios LIMIT 1",),
         NEGADO,
     ),
+    Probe(
+        "app_audit",
+        "Alterar a trilha de auditoria",
+        ("UPDATE gov_audit.ai_audit_log SET status = 'ALLOWED'",),
+        NEGADO,
+    ),
+    Probe(
+        "app_audit",
+        "Apagar a trilha de auditoria",
+        ("DELETE FROM gov_audit.ai_audit_log",),
+        NEGADO,
+    ),
 )
 
 

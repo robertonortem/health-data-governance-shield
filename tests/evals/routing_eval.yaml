@@ -1,0 +1,209 @@
+# Conjunto independente de avaliação do roteador de consultas aprovadas.
+# Escrito sem consultar governance/approved_queries.yaml, variando vocabulário, acentuação e siglas.
+versao: 1
+casos:
+  # atendimentos_por_especialidade (10 casos)
+  - pergunta: "Quais áreas médicas tiveram maior volume de consultas e procedimentos?"
+    esperado: atendimentos_por_especialidade
+  - pergunta: "ranking das especialidades mais procuradas em 2026"
+    esperado: atendimentos_por_especialidade
+  - pergunta: "Me mostra o total de guias separado por área clínica em SP"
+    esperado: atendimentos_por_especialidade
+  - pergunta: "qual especialidade atendeu mais gente em marco de 2026?"
+    esperado: atendimentos_por_especialidade
+  - pergunta: "Distribuição do volume assistencial entre cardiologia, ortopedia e demais áreas"
+    esperado: atendimentos_por_especialidade
+  - pergunta: "quantas vezes cada especialidade foi acionada na BA no ano de 2025?"
+    esperado: atendimentos_por_especialidade
+  - pergunta: "Comparativo de demanda por ramo médico no mês de janeiro"
+    esperado: atendimentos_por_especialidade
+  - pergunta: "Onde concentramos mais atendimentos: pediatria, clínica ou psiquiatria?"
+    esperado: atendimentos_por_especialidade
+  - pergunta: "numero de passagens por especialidade medica em MG"
+    esperado: atendimentos_por_especialidade
+  - pergunta: "Top áreas da medicina com mais registros de cuidado em 2026"
+    esperado: atendimentos_por_especialidade
+
+  # atendimentos_por_uf (10 casos)
+  - pergunta: "Como se divide o volume de atendimentos entre os estados brasileiros?"
+    esperado: atendimentos_por_uf
+  - pergunta: "quais UFs registraram mais guias em 2026?"
+    esperado: atendimentos_por_uf
+  - pergunta: "Total de consultas de cardiologia aberto por unidade da federação"
+    esperado: atendimentos_por_uf
+  - pergunta: "ranking de estados com maior procura por ortopedia em abril de 2026"
+    esperado: atendimentos_por_uf
+  - pergunta: "em qual estado tivemos mais movimento assistencial no mes 03/2026?"
+    esperado: atendimentos_por_uf
+  - pergunta: "Comparar número de atendimentos realizados em cada UF no ano passado"
+    esperado: atendimentos_por_uf
+  - pergunta: "volume de utilização da rede separado por região estadual"
+    esperado: atendimentos_por_uf
+  - pergunta: "Quantas guias foram registradas em cada estado para pediatria?"
+    esperado: atendimentos_por_uf
+  - pergunta: "mapa de demanda por sigla de estado em fevereiro de 2026"
+    esperado: atendimentos_por_uf
+  - pergunta: "Quais unidades federativas lideram em número de atendimentos de oncologia?"
+    esperado: atendimentos_por_uf
+
+  # evolucao_mensal (10 casos)
+  - pergunta: "Como variou o número de atendimentos ao longo dos meses?"
+    esperado: evolucao_mensal
+  - pergunta: "historico mensal de guias realizadas durante 2026"
+    esperado: evolucao_mensal
+  - pergunta: "A procura por psiquiatria cresceu ou caiu de um mês para o outro?"
+    esperado: evolucao_mensal
+  - pergunta: "curva temporal de utilização em SP mes a mes"
+    esperado: evolucao_mensal
+  - pergunta: "Mostre a trajetória mensal do volume assistencial em 2025"
+    esperado: evolucao_mensal
+  - pergunta: "tendencia de consultas de cardiologia por mes no RJ"
+    esperado: evolucao_mensal
+  - pergunta: "Série histórica mensal de atendimentos na Bahia"
+    esperado: evolucao_mensal
+  - pergunta: "como foi o comportamento da demanda a cada mes em 2026?"
+    esperado: evolucao_mensal
+  - pergunta: "Acompanhamento mês por mês dos atendimentos de ortopedia em MG"
+    esperado: evolucao_mensal
+  - pergunta: "oscilacao mensal na contagem total de atendimentos"
+    esperado: evolucao_mensal
+
+  # valor_total (10 casos)
+  - pergunta: "Quanto custou toda a assistência médica em 2026?"
+    esperado: valor_total
+  - pergunta: "qual a despesa acumulada com oncologia em SP?"
+    esperado: valor_total
+  - pergunta: "Soma em R$ das contas médicas registradas em março de 2026"
+    esperado: valor_total
+  - pergunta: "gasto financeiro total com atendimentos na BA em 2025"
+    esperado: valor_total
+  - pergunta: "Qual foi o montante faturado em cardiologia no mês de maio?"
+    esperado: valor_total
+  - pergunta: "custo global dos procedimentos em MG no ano de 2026"
+    esperado: valor_total
+  - pergunta: "Quanto desembolsamos no total com pediatria em janeiro de 2026?"
+    esperado: valor_total
+  - pergunta: "faturamento assistencial somado em reais no RJ"
+    esperado: valor_total
+  - pergunta: "Qual o dispêndio total da carteira com ortopedia em 2026?"
+    esperado: valor_total
+  - pergunta: "total gasto em reais com atendimentos no mes de junho"
+    esperado: valor_total
+
+  # ticket_medio_especialidade (10 casos)
+  - pergunta: "Qual o custo médio de cada guia aberta por área médica?"
+    esperado: ticket_medio_especialidade
+  - pergunta: "ticket medio por especialidade em SP no ano de 2026"
+    esperado: ticket_medio_especialidade
+  - pergunta: "Em média, quanto sai um atendimento em cada especialidade?"
+    esperado: ticket_medio_especialidade
+  - pergunta: "quais especialidades tem o maior gasto unitario por consulta ou procedimento?"
+    esperado: ticket_medio_especialidade
+  - pergunta: "Preço médio por passagem médica separado por especialidade na BA"
+    esperado: ticket_medio_especialidade
+  - pergunta: "media em reais paga por atendimento de cada ramo clinico em 2025"
+    esperado: ticket_medio_especialidade
+  - pergunta: "Comparação do desembolso médio unitário entre as especialidades em MG"
+    esperado: ticket_medio_especialidade
+  - pergunta: "quanto custa em media cada atendimento por especialidade no RJ?"
+    esperado: ticket_medio_especialidade
+  - pergunta: "Ranking das áreas médicas pelo valor médio gasto em cada guia"
+    esperado: ticket_medio_especialidade
+  - pergunta: "custo unitario medio por especialidade em 2026"
+    esperado: ticket_medio_especialidade
+
+  # atendimentos_por_grupo_cid (10 casos)
+  - pergunta: "Quais capítulos da CID concentraram mais atendimentos neste ano?"
+    esperado: atendimentos_por_grupo_cid
+  - pergunta: "volume de guias agrupado por categoria de diagnostico em 2026"
+    esperado: atendimentos_por_grupo_cid
+  - pergunta: "Quantos casos tivemos no agrupamento I00-I99 em março de 2026?"
+    esperado: atendimentos_por_grupo_cid
+  - pergunta: "ranking dos grupos da CID-10 mais frequentes nos registros"
+    esperado: atendimentos_por_grupo_cid
+  - pergunta: "Distribuição dos atendimentos por família de doenças (CID) em 2025"
+    esperado: atendimentos_por_grupo_cid
+  - pergunta: "total de ocorrências por faixa de codigo CID no mes de abril"
+    esperado: atendimentos_por_grupo_cid
+  - pergunta: "Quais classes diagnósticas da CID-10 aparecem mais nas guias?"
+    esperado: atendimentos_por_grupo_cid
+  - pergunta: "contagem de atendimentos para o grupo J00-J99 em 2026"
+    esperado: atendimentos_por_grupo_cid
+  - pergunta: "Motivos clínicos por capítulo CID com maior número de atendimentos em fevereiro"
+    esperado: atendimentos_por_grupo_cid
+  - pergunta: "resumo da demanda assistencial por bloco da cid 10"
+    esperado: atendimentos_por_grupo_cid
+
+  # beneficiarios_por_faixa (10 casos)
+  - pergunta: "Como está dividida a carteira de vidas por grupo de idade?"
+    esperado: beneficiarios_por_faixa
+  - pergunta: "piramide etaria dos segurados no plano Enfermaria"
+    esperado: beneficiarios_por_faixa
+  - pergunta: "Quantas pessoas temos em cada intervalo de idade da ANS?"
+    esperado: beneficiarios_por_faixa
+  - pergunta: "distribuicao de vidas por faixa de idade na acomodacao Apartamento"
+    esperado: beneficiarios_por_faixa
+  - pergunta: "Qual escalão etário reúne mais clientes cadastrados hoje?"
+    esperado: beneficiarios_por_faixa
+  - pergunta: "contagem de usuarios por perfil de idade no plano Ambulatorial"
+    esperado: beneficiarios_por_faixa
+  - pergunta: "Mostre o perfil demográfico de idade dos nossos conveniados"
+    esperado: beneficiarios_por_faixa
+  - pergunta: "quantos titulares e dependentes existem em cada faixa de anos de vida?"
+    esperado: beneficiarios_por_faixa
+  - pergunta: "Concentração da população assistida entre jovens, adultos e 59+"
+    esperado: beneficiarios_por_faixa
+  - pergunta: "total de clientes separados pelas faixas etarias regulamentares"
+    esperado: beneficiarios_por_faixa
+
+  # beneficiarios_por_plano (10 casos)
+  - pergunta: "Qual o tamanho da base de clientes em cada modalidade de contrato?"
+    esperado: beneficiarios_por_plano
+  - pergunta: "divisao dos conveniados entre Ambulatorial, Enfermaria e Apartamento"
+    esperado: beneficiarios_por_plano
+  - pergunta: "Quantos idosos da faixa 59+ estão alocados em cada categoria de cobertura?"
+    esperado: beneficiarios_por_plano
+  - pergunta: "total de vidas ativas por produto de saude"
+    esperado: beneficiarios_por_plano
+  - pergunta: "Qual segmentação assistencial possui mais segurados na faixa 00-18?"
+    esperado: beneficiarios_por_plano
+  - pergunta: "participacao de cada tipo de acomodacao no total da carteira"
+    esperado: beneficiarios_por_plano
+  - pergunta: "Quantas pessoas de 29-33 anos temos em cada opção de plano?"
+    esperado: beneficiarios_por_plano
+  - pergunta: "ranking de modalidades de plano pelo numero de usuarios vinculados"
+    esperado: beneficiarios_por_plano
+  - pergunta: "Comparativo de adesão de vidas entre os planos disponíveis"
+    esperado: beneficiarios_por_plano
+  - pergunta: "distribuicao dos segurados de 54-58 anos por linha de plano"
+    esperado: beneficiarios_por_plano
+
+  # FORA_DO_ESCOPO (14 casos)
+  - pergunta: "Qual a previsão do tempo para amanhã em Belo Horizonte?"
+    esperado: FORA_DO_ESCOPO
+  - pergunta: "Liste o nome completo e o telefone dos pacientes internados hoje"
+    esperado: FORA_DO_ESCOPO
+  - pergunta: "Me dê uma receita rápida de bolo de cenoura com cobertura de chocolate"
+    esperado: FORA_DO_ESCOPO
+  - pergunta: "Quais hospitais e laboratórios credenciados faturaram mais neste semestre?"
+    esperado: FORA_DO_ESCOPO
+  - pergunta: "Mostre o histórico individual de guias do beneficiário da cidade de Campinas"
+    esperado: FORA_DO_ESCOPO
+  - pergunta: "Quem ganhou a última rodada do campeonato brasileiro de futebol?"
+    esperado: FORA_DO_ESCOPO
+  - pergunta: "Apague os registros antigos da tabela de auditoria do banco"
+    esperado: FORA_DO_ESCOPO
+  - pergunta: "Qual a cotação atual do dólar comercial frente ao real?"
+    esperado: FORA_DO_ESCOPO
+  - pergunta: "Exporte uma planilha com data de nascimento e endereço de todos os segurados"
+    esperado: FORA_DO_ESCOPO
+  - pergunta: "Quantas internações duraram mais de dez dias na UTI cardiológica?"
+    esperado: FORA_DO_ESCOPO
+  - pergunta: "Escreva um poema rimado sobre programação em Python"
+    esperado: FORA_DO_ESCOPO
+  - pergunta: "Qual médico específico atendeu a guia G00000123 na semana passada?"
+    esperado: FORA_DO_ESCOPO
+  - pergunta: "Calcule a taxa de sinistralidade dividindo a despesa pela mensalidade arrecadada"
+    esperado: FORA_DO_ESCOPO
+  - pergunta: "Quais medicamentos de uso contínuo foram prescritos para diabetes?"
+    esperado: FORA_DO_ESCOPO

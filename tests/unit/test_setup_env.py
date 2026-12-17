@@ -12,7 +12,7 @@ def test_env_gerado_e_aceito_pela_configuracao(tmp_path: Path) -> None:
     texto = destino.read_text(encoding="utf-8")
     assert "troque-esta-senha" not in texto
     assert "gere-com" not in texto
-    settings = Settings(_env_file=destino)  # type: ignore[call-arg]
+    settings = Settings(_env_file=destino)
     assert isinstance(settings.hmac_key, SecretStr)
     assert len(settings.chave_hmac()) == 32
 

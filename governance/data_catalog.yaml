@@ -266,3 +266,48 @@ tabelas:
         classificacao: INTERNO
         protecao: NENHUMA
         descricao: Beneficiários distintos na célula (sempre 5 ou mais).
+
+  gov_audit.ai_audit_log:
+    descricao: Trilha de auditoria do assistente. Só inclusão; o app_audit insere e lê, não altera nem apaga.
+    dono: Governança de Dados
+    retencao: 12 meses, depois expurgo por rotina administrativa (fora do alcance do app_audit).
+    colunas:
+      request_id:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Identificador da requisição, mostrado ao usuário na resposta.
+      criado_em:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Momento da pergunta.
+      pergunta_sanitizada:
+        classificacao: PII_DIRETO
+        protecao: REMOVER
+        descricao: >-
+          Pergunta com CPF, e-mail, telefone e cartão SUS trocados por marcadores. Classificada
+          como dado pessoal mesmo assim: texto livre pode trazer um nome que o filtro não
+          reconhece. Não sai do schema de auditoria.
+      status:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Resultado da cascata (ALLOWED, BLOCKED_PII, NEEDS_CLARIFICATION, ...).
+      consulta_id:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Consulta aprovada escolhida, se houver.
+      confianca:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Confiança do roteador (0 a 1).
+      parametros:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Filtros aplicados (valores de listas fechadas, nunca texto livre).
+      linhas:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Quantidade de linhas devolvidas.
+      latencia_ms:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Tempo de cada etapa da cascata, em milissegundos.
