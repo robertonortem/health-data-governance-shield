@@ -126,10 +126,12 @@ health-data-governance-shield/
 ├── sql/
 │   ├── 01_schemas_and_roles.sql
 │   ├── 02_raw_tables.sql
-│   └── 03_gold_views.sql
+│   ├── 03_quarentena.sql
+│   ├── 04_silver.sql
+│   └── 05_gold_views.sql
 ├── src/shield/
 │   ├── config.py   db.py   access_matrix.py   cli.py
-│   ├── synthetic_data.py   quality.py   privacy.py   pipeline.py
+│   ├── synthetic.py   carga.py   quality.py   catalog.py   privacy.py   silver.py   gold.py
 │   ├── sql_guard.py
 │   ├── router.py   params.py   answer.py   ai_gateway.py   api.py
 │   └── ui/

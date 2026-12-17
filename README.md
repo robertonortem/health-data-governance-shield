@@ -41,6 +41,15 @@ uv run shield catalog check
 - `uv run shield data check`: valida os registros da Raw com Pandera e regras de negócio e grava em `raw_restricted.quarentena` apenas `tabela_origem`, `chave` e `regras_falhas`, sem copiar dados pessoais.
 - `uv run shield catalog check`: compara `governance/data_catalog.yaml` com as colunas reais do banco e falha se alguma coluna da Raw não estiver classificada.
 
+## Silver e Gold
+
+```bash
+uv run shield data transform
+uv run shield gold show vw_atendimentos_especialidade_uf_mes
+```
+
+O comando `shield data transform` lê da Raw apenas os registros fora da quarentena, não seleciona `nome`, `email` nem `telefone`, converte `data_nascimento` em faixa etária da ANS e calcula `beneficiario_token` em Python com HMAC-SHA256. Como registro pseudonimizado continua sendo dado pessoal pela LGPD, `silver_masked` permanece restrita e `gold_analytics` expõe somente views agregadas que suprimem grupos com menos de 5 beneficiários distintos. O comando `shield gold show` executa a leitura conectando como `app_ai`, que tem `SELECT` apenas nas views da Gold e nenhuma permissão na Raw ou na Silver.
+
 ## Documentação
 
 - [docs/SPEC.md](docs/SPEC.md)

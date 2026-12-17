@@ -19,6 +19,7 @@ class Classificacao(StrEnum):
     PUBLICO = "PUBLICO"
     INTERNO = "INTERNO"
     PII_DIRETO = "PII_DIRETO"
+    PSEUDONIMO = "PSEUDONIMO"  # token HMAC: continua sendo dado pessoal
     SENSIVEL_SAUDE = "SENSIVEL_SAUDE"
 
 
@@ -35,8 +36,12 @@ PROTECOES_PERMITIDAS: dict[Classificacao, set[Protecao]] = {
     Classificacao.PUBLICO: set(Protecao),
     Classificacao.INTERNO: set(Protecao),
     Classificacao.PII_DIRETO: {Protecao.TOKEN_HMAC, Protecao.REMOVER, Protecao.FAIXA_ETARIA},
+    Classificacao.PSEUDONIMO: {Protecao.AGREGAR_COM_SUPRESSAO, Protecao.REMOVER},
     Classificacao.SENSIVEL_SAUDE: {Protecao.AGREGAR_COM_SUPRESSAO, Protecao.REMOVER},
 }
+
+# Na Gold (consumida pela IA) não pode existir coluna de identificação, nem pseudônimo.
+PROIBIDAS_NA_GOLD = {Classificacao.PII_DIRETO, Classificacao.PSEUDONIMO}
 
 
 class Coluna(BaseModel):
@@ -71,6 +76,18 @@ class Catalogo(BaseModel):
     versao: int
     tabelas: dict[str, Tabela]  # chave: "schema.tabela"
 
+    @model_validator(mode="after")
+    def _gold_sem_identificacao(self) -> Self:
+        for nome, tabela in self.tabelas.items():
+            if not nome.startswith("gold_analytics."):
+                continue
+            for coluna, info in tabela.colunas.items():
+                if info.classificacao in PROIBIDAS_NA_GOLD:
+                    raise ValueError(
+                        f"{nome}.{coluna}: {info.classificacao} não pode estar na Gold"
+                    )
+        return self
+
     def colunas_por_tabela(self) -> dict[str, set[str]]:
         return {nome: set(t.colunas) for nome, t in self.tabelas.items()}
 
@@ -103,8 +120,8 @@ def comparar(catalogo: dict[str, set[str]], banco: dict[str, set[str]]) -> list[
 
 
 def colunas_do_banco(settings: Settings) -> dict[str, set[str]]:
-    """Colunas reais das tabelas nos schemas governados. Usa o administrador porque o
-    information_schema só mostra a cada usuário o que ele pode acessar."""
+    """Colunas reais de tabelas e views nos schemas governados. Usa o administrador porque
+    o information_schema só mostra a cada usuário o que ele pode acessar."""
     banco: dict[str, set[str]] = {}
     with psycopg.connect(settings.admin_conninfo()) as conn:
         rows = conn.execute(
@@ -112,7 +129,7 @@ def colunas_do_banco(settings: Settings) -> dict[str, set[str]]:
             SELECT c.table_schema, c.table_name, c.column_name
             FROM information_schema.columns c
             JOIN information_schema.tables t USING (table_schema, table_name)
-            WHERE c.table_schema = ANY(%s) AND t.table_type = 'BASE TABLE'
+            WHERE c.table_schema = ANY(%s) AND t.table_type IN ('BASE TABLE', 'VIEW')
             """,
             (list(SCHEMAS_GOVERNADOS),),
         ).fetchall()

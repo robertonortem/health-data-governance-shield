@@ -60,3 +60,28 @@ def test_colunas_marcadas_como_pii_no_sql_estao_classificadas_como_pii() -> None
             assert tabela is not None
             coluna = catalogo.tabelas[tabela].colunas[m.group(1)]
             assert coluna.classificacao == m.group(2), (tabela, m.group(1))
+
+
+def test_gold_nao_aceita_coluna_de_identificacao() -> None:
+    from shield.catalog import Catalogo
+
+    with pytest.raises(ValidationError, match="não pode estar na Gold"):
+        Catalogo.model_validate(
+            {
+                "versao": 1,
+                "tabelas": {
+                    "gold_analytics.vw_x": {
+                        "descricao": "x",
+                        "dono": "x",
+                        "retencao": "x",
+                        "colunas": {
+                            "beneficiario_token": {
+                                "classificacao": "PSEUDONIMO",
+                                "protecao": "AGREGAR_COM_SUPRESSAO",
+                                "descricao": "x",
+                            }
+                        },
+                    }
+                },
+            }
+        )

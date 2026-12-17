@@ -1,9 +1,10 @@
 """Configuração lida de variáveis de ambiente (prefixo SHIELD_) ou do arquivo .env."""
 
+import re
 from pathlib import Path
 
 from psycopg.conninfo import make_conninfo
-from pydantic import SecretStr
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Imagem única do PostgreSQL, fixada por digest. O docker-compose.yml precisa usar a mesma
@@ -31,6 +32,22 @@ class Settings(BaseSettings):
     ai_password: SecretStr
     audit_password: SecretStr
     ai_statement_timeout: str = "5s"
+    hmac_key: SecretStr
+    hmac_key_version: int = 1
+
+    @field_validator("hmac_key")
+    @classmethod
+    def _chave_forte(cls, valor: SecretStr) -> SecretStr:
+        # 32 bytes em hexadecimal; recusa o marcador do .env.example e chaves curtas.
+        if not re.fullmatch(r"[0-9a-fA-F]{64,}", valor.get_secret_value()):
+            raise ValueError(
+                "SHIELD_HMAC_KEY precisa ter pelo menos 64 caracteres hexadecimais (32 bytes). "
+                'Gere com: python -c "import secrets; print(secrets.token_hex(32))"'
+            )
+        return valor
+
+    def chave_hmac(self) -> bytes:
+        return bytes.fromhex(self.hmac_key.get_secret_value())
 
     def conninfo(self, user: str, password: SecretStr) -> str:
         return make_conninfo(

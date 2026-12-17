@@ -26,6 +26,9 @@ def carregar(massa: MassaSintetica, settings: Settings) -> ResultadoCarga:
     """Apaga Raw e quarentena e recarrega a massa, tudo numa transação só."""
     conninfo = settings.conninfo(ETL_USER, settings.login_password(ETL_USER))
     with psycopg.connect(conninfo) as conn, conn.cursor() as cur:
+        # Silver derivada da carga anterior também sai: não pode sobrar dado de outro lote.
+        cur.execute("DELETE FROM silver_masked.atendimentos")
+        cur.execute("DELETE FROM silver_masked.beneficiarios")
         cur.execute("DELETE FROM raw_restricted.quarentena")
         cur.execute("DELETE FROM raw_restricted.raw_atendimentos")
         cur.execute("DELETE FROM raw_restricted.raw_beneficiarios")

@@ -16,7 +16,9 @@ from shield.carga import carregar
 from shield.catalog import verificar_catalogo
 from shield.config import Settings
 from shield.db import bootstrap
+from shield.gold import VIEWS_GOLD, ler_view
 from shield.quality import executar_quality_gate
+from shield.silver import processar_silver
 from shield.synthetic import gerar_massa
 
 _CONNECTION_ERROR_MESSAGE = (
@@ -44,6 +46,8 @@ data_app = typer.Typer(no_args_is_help=True, help="Massa sintética e Quality Ga
 app.add_typer(data_app, name="data")
 catalog_app = typer.Typer(no_args_is_help=True, help="Catálogo de dados.")
 app.add_typer(catalog_app, name="catalog")
+gold_app = typer.Typer(no_args_is_help=True, help="Views Gold, lidas como o usuário de IA.")
+app.add_typer(gold_app, name="gold")
 
 
 def _format_ok(result: ProbeResult) -> str:
@@ -137,6 +141,40 @@ def data_check() -> None:
         f"Atendimentos: {resultado.total_atendimentos} "
         f"({resultado.em_quarentena('raw_atendimentos')} em quarentena)."
     )
+
+
+@data_app.command("transform")
+def data_transform() -> None:
+    """Recria a Silver (token HMAC, faixa etária, sem nome/e-mail/telefone) fora da quarentena."""
+    try:
+        resultado = processar_silver(Settings())
+    except psycopg.OperationalError:
+        _abort_connection_error()
+    console.print(
+        f"[green]Silver recriada[/green]: {len(resultado.beneficiarios)} beneficiários, "
+        f"{len(resultado.atendimentos)} atendimentos. As views Gold leem dela direto."
+    )
+
+
+@gold_app.command("show")
+def gold_show(
+    view: str = typer.Argument(help=f"Uma de: {', '.join(VIEWS_GOLD)}"),
+    limite: int = typer.Option(20, "--limite", min=1, max=200),
+) -> None:
+    """Mostra uma view Gold conectando como app_ai (o mesmo acesso da IA)."""
+    if view not in VIEWS_GOLD:
+        console.print(f"[red]View desconhecida.[/red] Use uma de: {', '.join(VIEWS_GOLD)}")
+        raise typer.Exit(code=2)
+    try:
+        colunas, linhas = ler_view(Settings(), view, limite)
+    except psycopg.OperationalError:
+        _abort_connection_error()
+    table = Table(title=f"gold_analytics.{view} (como app_ai)")
+    for coluna in colunas:
+        table.add_column(coluna)
+    for linha in linhas:
+        table.add_row(*(str(v) for v in linha))
+    console.print(table)
 
 
 @catalog_app.command("check")

@@ -23,6 +23,7 @@ shield = "shield.cli:app"
 [dependency-groups]
 dev = [
     "bandit>=1.9",
+    "hypothesis>=6.177.1",
     "mypy>=2.5",
     "pandas-stubs>=3.1.2.261202",
     "pre-commit>=4.7",

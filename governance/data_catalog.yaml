@@ -1,6 +1,8 @@
 # Catálogo de dados: contrato versionado.
 # `shield catalog check` falha se uma coluna do banco não estiver aqui (ou o contrário).
-# Classificação: PUBLICO, INTERNO, PII_DIRETO (LGPD art. 5º, I), SENSIVEL_SAUDE (art. 5º, II e art. 11).
+# Classificação: PUBLICO, INTERNO, PII_DIRETO (LGPD art. 5º, I), PSEUDONIMO (art. 13, §4º:
+# continua sendo dado pessoal), SENSIVEL_SAUDE (art. 5º, II e art. 11).
+# Na Gold não pode haver PII_DIRETO nem PSEUDONIMO (o carregador do catálogo recusa).
 # Proteção: o que acontece com a coluna ao sair da Raw para a Silver/Gold.
 versao: 1
 
@@ -118,3 +120,149 @@ tabelas:
         classificacao: INTERNO
         protecao: NENHUMA
         descricao: Momento em que o Quality Gate barrou o registro.
+
+  silver_masked.beneficiarios:
+    descricao: Beneficiários fora da quarentena, pseudonimizados. Continua sendo dado pessoal.
+    dono: Engenharia de Dados
+    retencao: Igual à Raw; recriada a cada processamento.
+    colunas:
+      beneficiario_token:
+        classificacao: PSEUDONIMO
+        protecao: AGREGAR_COM_SUPRESSAO
+        descricao: HMAC-SHA256 do CPF com chave secreta. Na Gold, só em contagem distinta.
+      token_key_version:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Versão da chave HMAC usada no token (permite rotação gradual).
+      faixa_etaria:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Faixa etária da ANS na data de corte, no lugar da data de nascimento.
+      plano:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Segmentação do plano.
+      uf:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: UF de residência.
+      municipio:
+        classificacao: INTERNO
+        protecao: REMOVER
+        descricao: Município. Quase-identificador; não segue para a Gold.
+      processado_em:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Momento do processamento.
+
+  silver_masked.atendimentos:
+    descricao: Atendimentos fora da quarentena, ligados ao beneficiário pelo token.
+    dono: Engenharia de Dados
+    retencao: Igual à Raw; recriada a cada processamento.
+    colunas:
+      guia:
+        classificacao: INTERNO
+        protecao: REMOVER
+        descricao: Número da guia. Não segue para a Gold.
+      beneficiario_token:
+        classificacao: PSEUDONIMO
+        protecao: AGREGAR_COM_SUPRESSAO
+        descricao: Token do beneficiário. Na Gold, só em contagem distinta.
+      especialidade:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Especialidade médica.
+      grupo_cid:
+        classificacao: SENSIVEL_SAUDE
+        protecao: AGREGAR_COM_SUPRESSAO
+        descricao: Capítulo da CID-10.
+      tipo_procedimento:
+        classificacao: SENSIVEL_SAUDE
+        protecao: AGREGAR_COM_SUPRESSAO
+        descricao: Tipo do procedimento.
+      valor_cobrado:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Valor cobrado em reais (nunca negativo aqui).
+      data_atendimento:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Data do atendimento. Na Gold, só o mês.
+      prestador:
+        classificacao: INTERNO
+        protecao: REMOVER
+        descricao: Prestador. Não segue para a Gold.
+      processado_em:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Momento do processamento.
+
+  gold_analytics.vw_atendimentos_especialidade_uf_mes:
+    descricao: Atendimentos por especialidade, UF e mês. Células com menos de 5 beneficiários suprimidas.
+    dono: Engenharia de Dados
+    retencao: View (não armazena dados).
+    colunas:
+      especialidade:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Especialidade médica.
+      uf:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: UF de residência.
+      mes:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Primeiro dia do mês do atendimento.
+      beneficiarios_distintos:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Beneficiários distintos na célula (sempre 5 ou mais).
+      atendimentos:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Quantidade de atendimentos.
+      valor_total:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Soma do valor cobrado.
+
+  gold_analytics.vw_atendimentos_grupo_cid_mes:
+    descricao: Atendimentos por capítulo da CID-10 e mês. Células com menos de 5 beneficiários suprimidas.
+    dono: Engenharia de Dados
+    retencao: View (não armazena dados).
+    colunas:
+      grupo_cid:
+        classificacao: SENSIVEL_SAUDE
+        protecao: AGREGAR_COM_SUPRESSAO
+        descricao: Capítulo da CID-10, só agregado.
+      mes:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Primeiro dia do mês do atendimento.
+      beneficiarios_distintos:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Beneficiários distintos na célula (sempre 5 ou mais).
+      atendimentos:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Quantidade de atendimentos.
+
+  gold_analytics.vw_beneficiarios_faixa_plano:
+    descricao: Beneficiários por faixa etária e plano. Células com menos de 5 beneficiários suprimidas.
+    dono: Engenharia de Dados
+    retencao: View (não armazena dados).
+    colunas:
+      faixa_etaria:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Faixa etária da ANS.
+      plano:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Segmentação do plano.
+      beneficiarios_distintos:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Beneficiários distintos na célula (sempre 5 ou mais).

@@ -56,6 +56,12 @@ PROBES: tuple[Probe, ...] = (
     ),
     Probe(
         "app_ai",
+        "Ler view Gold agregada (com supressão)",
+        ("SELECT 1 FROM gold_analytics.vw_atendimentos_especialidade_uf_mes LIMIT 1",),
+        PERMITIDO,
+    ),
+    Probe(
+        "app_ai",
         "Ler a camada Silver (pseudonimizada)",
         ("SELECT 1 FROM silver_masked.atendimentos LIMIT 1",),
         NEGADO,

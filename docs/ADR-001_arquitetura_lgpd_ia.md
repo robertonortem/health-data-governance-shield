@@ -31,6 +31,7 @@ Em ambientes regulados (saúde suplementar, cooperativas, bancos), o desafio nã
 ## 4. Precisão Conceitual
 - **Pseudonimização não é anonimização.** A Silver com token HMAC continua sendo dado pessoal (LGPD, Art. 12 e Art. 13, §4º) e é tratada como restrita.
 - **Supressão de células pequenas não é k-anonimato.** O limiar `>= 5` protege agregados; k-anonimato é uma propriedade de microdados linha a linha.
+- **Limite da supressão simples:** ela não impede o ataque por diferença (subtrair totais de views ou recortes diferentes para estimar uma célula suprimida). Evolução possível: supressão complementar ou privacidade diferencial. Recortes finos também custam utilidade: com 500 beneficiários, a view por especialidade, UF e mês suprime cerca de 86% das células.
 - **`default_transaction_read_only` não é barreira.** É uma defesa adicional que a própria sessão pode desligar. A barreira real são os privilégios, e os testes provam isso tentando escrever com a sessão em modo leitura e escrita.
 
 ## 5. Gestão da Chave HMAC

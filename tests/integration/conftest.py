@@ -13,6 +13,8 @@ from pydantic import SecretStr
 from shield.config import POSTGRES_IMAGE, Settings
 from shield.db import bootstrap
 
+CHAVE_TESTE = "0f" * 32  # chave descartável, só para testes
+
 ADMIN_USER = "shield_admin"
 ADMIN_PASSWORD = "admin-teste"  # senha descartável de um container efêmero
 DB_NAME = "shield"
@@ -64,6 +66,7 @@ def settings(postgres: object) -> Settings:
         etl_password=SecretStr("etl-teste"),
         ai_password=SecretStr("ai-teste"),
         audit_password=SecretStr("audit-teste"),
+        hmac_key=SecretStr(CHAVE_TESTE),
         _env_file=None,
     )
     bootstrap(s)
