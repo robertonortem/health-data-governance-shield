@@ -1,0 +1,67 @@
+[project]
+name = "health-data-governance-shield"
+version = "0.0.1"
+description = "Governança de dados, mascaramento LGPD e gateway de IA local governado para dados de saúde (100% sintéticos)."
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Roberto Carlos da Silva" }]
+requires-python = ">=3.12"
+dependencies = [
+    "psycopg[binary]>=3.3",
+    "pydantic-settings>=2.16",
+    "typer>=0.29",
+    "rich>=15.0",
+]
+
+[project.scripts]
+shield = "shield.cli:app"
+
+[dependency-groups]
+dev = [
+    "bandit>=1.9",
+    "mypy>=2.5",
+    "pre-commit>=4.7",
+    "pytest>=9.2",
+    "pyyaml>=6.0",
+    "ruff>=0.17.7",
+    "testcontainers[postgres]>=4.15",
+    "types-pyyaml>=6.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "shield"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [".tarefas"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "S", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+disallow_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+
+[[tool.mypy.overrides]]
+module = ["testcontainers.*", "docker.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = ["integration: testes que sobem um PostgreSQL real via Docker (testcontainers)"]
+
+[tool.bandit]
+exclude_dirs = ["tests"]

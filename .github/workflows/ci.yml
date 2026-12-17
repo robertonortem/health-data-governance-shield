@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qualidade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configurar uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+
+      - name: Instalar dependências
+        run: uv sync --frozen
+
+      - name: Verificar lint com ruff
+        run: uv run ruff check .
+
+      - name: Verificar formatação com ruff
+        run: uv run ruff format --check .
+
+      - name: Verificar tipos com mypy
+        run: uv run mypy src
+
+      - name: Analisar segurança estática com bandit
+        run: uv run bandit -q -c pyproject.toml -r src
+
+      - name: Auditar dependências
+        run: |
+          uv export --frozen --no-emit-project --all-groups --format requirements-txt -o requirements-audit.txt
+          uvx pip-audit==2.10.1 --disable-pip --require-hashes -r requirements-audit.txt
+
+  seguranca-repo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Baixar histórico completo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Configurar uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+
+      - name: Verificar segredos no histórico
+        run: docker run --rm -v "${{ github.workspace }}:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --verbose
+
+      - name: Auditar workflows
+        run: uvx zizmor==1.33.1 --format plain .github/workflows
+
+  testes:
+    needs: qualidade
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configurar uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+
+      - name: Instalar dependências
+        run: uv sync --frozen
+
+      - name: Executar suíte de testes
+        run: uv run pytest -v
