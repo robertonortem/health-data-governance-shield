@@ -1,5 +1,7 @@
 """Interface de linha de comando para inicialização e auditoria do banco."""
 
+import io
+import sys
 from typing import NoReturn
 
 import psycopg
@@ -10,13 +12,23 @@ from rich.table import Table
 
 import shield
 from shield.access_matrix import ProbeResult, run_probes
+from shield.carga import carregar
+from shield.catalog import verificar_catalogo
 from shield.config import Settings
 from shield.db import bootstrap
+from shield.quality import executar_quality_gate
+from shield.synthetic import gerar_massa
 
 _CONNECTION_ERROR_MESSAGE = (
     "[red]Não foi possível conectar ao banco de dados.\n"
     "O PostgreSQL está rodando? Tente `docker compose up -d`[/red]"
 )
+
+# No Windows, saída redirecionada (pipe ou arquivo) usa cp1252, que não tem ✔/✘ nem
+# garante os acentos. Força UTF-8 para o relatório funcionar também em CI e em arquivo.
+for _stream in (sys.stdout, sys.stderr):
+    if isinstance(_stream, io.TextIOWrapper) and _stream.encoding.lower() != "utf-8":
+        _stream.reconfigure(encoding="utf-8")
 
 console = Console()
 app = typer.Typer(
@@ -28,6 +40,10 @@ db_app = typer.Typer(
     help="Comandos de inicialização e verificação de privilégios no PostgreSQL.",
 )
 app.add_typer(db_app, name="db")
+data_app = typer.Typer(no_args_is_help=True, help="Massa sintética e Quality Gate.")
+app.add_typer(data_app, name="data")
+catalog_app = typer.Typer(no_args_is_help=True, help="Catálogo de dados.")
+app.add_typer(catalog_app, name="catalog")
 
 
 def _format_ok(result: ProbeResult) -> str:
@@ -82,6 +98,66 @@ def db_check() -> None:
     console.print(table)
     if not all(item.ok for item in results):
         raise typer.Exit(code=1)
+
+
+@data_app.command("generate")
+def data_generate(
+    seed: int = typer.Option(42, "--seed", help="Semente: a mesma semente gera os mesmos dados."),
+    beneficiarios: int = typer.Option(500, "--beneficiarios", min=1, max=100_000),
+) -> None:
+    """Gera a massa sintética e recarrega a Raw (apaga a carga anterior e a quarentena)."""
+    massa = gerar_massa(seed, beneficiarios)
+    try:
+        resultado = carregar(massa, Settings())
+    except psycopg.OperationalError:
+        _abort_connection_error()
+    console.print(
+        f"[green]Carga concluída[/green] (semente {seed}): "
+        f"{resultado.beneficiarios} beneficiários, {resultado.atendimentos} atendimentos."
+    )
+
+
+@data_app.command("check")
+def data_check() -> None:
+    """Valida a Raw e regrava a quarentena com os registros que falharam."""
+    try:
+        resultado = executar_quality_gate(Settings())
+    except psycopg.OperationalError:
+        _abort_connection_error()
+
+    table = Table(title="Quality Gate")
+    table.add_column("Regra", style="cyan")
+    table.add_column("Registros", justify="right")
+    for regra, total in sorted(resultado.contagem_por_regra().items()):
+        table.add_row(regra, str(total))
+    console.print(table)
+    console.print(
+        f"Beneficiários: {resultado.total_beneficiarios} "
+        f"({resultado.em_quarentena('raw_beneficiarios')} em quarentena). "
+        f"Atendimentos: {resultado.total_atendimentos} "
+        f"({resultado.em_quarentena('raw_atendimentos')} em quarentena)."
+    )
+
+
+@catalog_app.command("check")
+def catalog_check() -> None:
+    """Confere se toda coluna do banco está classificada no catálogo, e vice-versa."""
+    try:
+        divergencias = verificar_catalogo(Settings())
+    except psycopg.OperationalError:
+        _abort_connection_error()
+
+    if not divergencias:
+        console.print("[green]Catálogo e banco conferem: todas as colunas classificadas.[/green]")
+        return
+    table = Table(title="Divergências do catálogo")
+    table.add_column("Tabela", style="cyan")
+    table.add_column("Coluna")
+    table.add_column("Problema", style="red")
+    for d in divergencias:
+        table.add_row(d.tabela, d.coluna, d.problema)
+    console.print(table)
+    raise typer.Exit(code=1)
 
 
 @app.command("version")

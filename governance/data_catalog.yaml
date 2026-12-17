@@ -1,0 +1,120 @@
+# Catálogo de dados: contrato versionado.
+# `shield catalog check` falha se uma coluna do banco não estiver aqui (ou o contrário).
+# Classificação: PUBLICO, INTERNO, PII_DIRETO (LGPD art. 5º, I), SENSIVEL_SAUDE (art. 5º, II e art. 11).
+# Proteção: o que acontece com a coluna ao sair da Raw para a Silver/Gold.
+versao: 1
+
+tabelas:
+  raw_restricted.raw_beneficiarios:
+    descricao: Cadastro de beneficiários como chegou da origem (massa 100% sintética).
+    dono: Engenharia de Dados
+    retencao: Enquanto durar o contrato do beneficiário, mais o prazo legal aplicável.
+    colunas:
+      beneficiario_id:
+        classificacao: INTERNO
+        protecao: TOKEN_HMAC
+        descricao: Chave técnica da Raw. Na Silver, o vínculo passa a ser o token do CPF.
+      cpf:
+        classificacao: PII_DIRETO
+        protecao: TOKEN_HMAC
+        descricao: CPF só com números. Vira token HMAC-SHA256 (pseudonimização, art. 13 §4º).
+      nome:
+        classificacao: PII_DIRETO
+        protecao: REMOVER
+        descricao: Nome completo. Não segue para a Silver.
+      data_nascimento:
+        classificacao: PII_DIRETO
+        protecao: FAIXA_ETARIA
+        descricao: Data de nascimento. Na Silver, só a faixa etária.
+      email:
+        classificacao: PII_DIRETO
+        protecao: REMOVER
+        descricao: E-mail de contato. Não segue para a Silver.
+      telefone:
+        classificacao: PII_DIRETO
+        protecao: REMOVER
+        descricao: Telefone de contato. Não segue para a Silver.
+      plano:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Segmentação do plano (Ambulatorial, Enfermaria, Apartamento).
+      uf:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: UF de residência. Na Gold, só agregada e com supressão de células pequenas.
+      municipio:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Município de residência. Quase-identificador quando combinado com idade e plano.
+      carregado_em:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Momento da carga na Raw.
+
+  raw_restricted.raw_atendimentos:
+    descricao: Atendimentos (guias) como chegaram da origem (massa 100% sintética).
+    dono: Engenharia de Dados
+    retencao: Prazo legal de guarda de registros assistenciais.
+    colunas:
+      guia:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Número da guia, chave do atendimento.
+      beneficiario_id:
+        classificacao: INTERNO
+        protecao: TOKEN_HMAC
+        descricao: Referência ao beneficiário. Na Silver, substituída pelo token do CPF.
+      especialidade:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Especialidade médica do atendimento.
+      grupo_cid:
+        classificacao: SENSIVEL_SAUDE
+        protecao: AGREGAR_COM_SUPRESSAO
+        descricao: Capítulo da CID-10. Dado de saúde; só sai da Silver agregado e com supressão.
+      tipo_procedimento:
+        classificacao: SENSIVEL_SAUDE
+        protecao: AGREGAR_COM_SUPRESSAO
+        descricao: Consulta, exame, procedimento ambulatorial ou internação.
+      valor_cobrado:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Valor cobrado em reais. Negativo é anomalia (quarentena).
+      data_atendimento:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Data do atendimento. Depois da data de corte do lote é anomalia (quarentena).
+      prestador:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Prestador fictício que realizou o atendimento.
+      carregado_em:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Momento da carga na Raw.
+
+  raw_restricted.quarentena:
+    descricao: Registros da Raw barrados pelo Quality Gate. Guarda só chave e regras, sem cópia de dado pessoal.
+    dono: Engenharia de Dados
+    retencao: Até o registro ser corrigido na origem ou descartado.
+    colunas:
+      quarentena_id:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Chave técnica.
+      tabela_origem:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Tabela da Raw onde está o registro barrado.
+      chave:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Chave do registro barrado (beneficiario_id ou guia).
+      regras_falhas:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Nomes das regras que falharam.
+      detectado_em:
+        classificacao: INTERNO
+        protecao: NENHUMA
+        descricao: Momento em que o Quality Gate barrou o registro.

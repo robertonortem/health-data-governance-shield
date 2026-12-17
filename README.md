@@ -27,6 +27,20 @@ uv run shield db check
 uv run pytest
 ```
 
+## Dados sintéticos e quarentena
+
+```bash
+uv run shield db init
+uv run shield data generate --seed 42 --beneficiarios 500
+uv run shield data check
+uv run shield catalog check
+```
+
+- `uv run shield db init`: cria ou atualiza os esquemas, roles, privilégios, tabelas da camada Raw e a tabela `raw_restricted.quarentena`.
+- `uv run shield data generate --seed 42 --beneficiarios 500`: apaga e recarrega as tabelas da Raw e a quarentena com massa 100% sintética e reprodutível, com cerca de 3% de anomalias injetadas e data de corte fixa em 30/06/2026.
+- `uv run shield data check`: valida os registros da Raw com Pandera e regras de negócio e grava em `raw_restricted.quarentena` apenas `tabela_origem`, `chave` e `regras_falhas`, sem copiar dados pessoais.
+- `uv run shield catalog check`: compara `governance/data_catalog.yaml` com as colunas reais do banco e falha se alguma coluna da Raw não estiver classificada.
+
 ## Documentação
 
 - [docs/SPEC.md](docs/SPEC.md)
