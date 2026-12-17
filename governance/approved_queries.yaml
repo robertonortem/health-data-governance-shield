@@ -103,6 +103,54 @@ consultas:
         AND (%(mes)s::date IS NULL OR mes = %(mes)s::date)
         AND (%(ano)s::int IS NULL OR EXTRACT(YEAR FROM mes) = %(ano)s::int)
 
+  - id: valor_por_uf
+    descricao: Valor total cobrado em reais, por estado (UF).
+    formato: ranking
+    parametros: [uf, especialidade, mes, ano]
+    rotulo: uf
+    metrica: valor_total
+    unidade: reais
+    exemplos:
+      - em qual estado mais se gastou
+      - gasto por estado
+      - valor cobrado em cada UF
+      - quais estados custaram mais com cardiologia
+      - ranking de custo por unidade da federação
+      - despesa total separada por estado em 2026
+    sql: |
+      SELECT uf, SUM(valor_total) AS valor_total
+      FROM gold_analytics.vw_atendimentos_especialidade_uf_mes
+      WHERE (%(uf)s::text IS NULL OR uf = %(uf)s::text)
+        AND (%(especialidade)s::text IS NULL OR especialidade = %(especialidade)s::text)
+        AND (%(mes)s::date IS NULL OR mes = %(mes)s::date)
+        AND (%(ano)s::int IS NULL OR EXTRACT(YEAR FROM mes) = %(ano)s::int)
+      GROUP BY uf
+      ORDER BY valor_total DESC
+
+  - id: valor_por_especialidade
+    descricao: Valor total cobrado em reais, por especialidade.
+    formato: ranking
+    parametros: [uf, especialidade, mes, ano]
+    rotulo: especialidade
+    metrica: valor_total
+    unidade: reais
+    exemplos:
+      - qual especialidade gastou mais
+      - gasto por especialidade
+      - valor cobrado em cada especialidade em SP
+      - quais especialidades custaram mais em 2026
+      - ranking de despesa por especialidade médica
+      - custo total separado por especialidade em março
+    sql: |
+      SELECT especialidade, SUM(valor_total) AS valor_total
+      FROM gold_analytics.vw_atendimentos_especialidade_uf_mes
+      WHERE (%(uf)s::text IS NULL OR uf = %(uf)s::text)
+        AND (%(especialidade)s::text IS NULL OR especialidade = %(especialidade)s::text)
+        AND (%(mes)s::date IS NULL OR mes = %(mes)s::date)
+        AND (%(ano)s::int IS NULL OR EXTRACT(YEAR FROM mes) = %(ano)s::int)
+      GROUP BY especialidade
+      ORDER BY valor_total DESC
+
   - id: ticket_medio_especialidade
     descricao: Valor médio por atendimento, por especialidade.
     formato: ranking

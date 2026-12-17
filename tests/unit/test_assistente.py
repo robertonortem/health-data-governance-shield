@@ -67,6 +67,8 @@ def test_auditoria_recebe_pergunta_sem_o_cpf() -> None:
         ("pe em maio", {"mes": "2026-05-01"}),  # "pe" minúsculo é palavra, não UF
         ("PE em maio", {"uf": "PE", "mes": "2026-05-01"}),
         ("segurados de 29-33 anos", {"faixa_etaria": "29-33"}),
+        ("jovens de 19 a 23 anos", {"faixa_etaria": "19-23"}),
+        ("beneficiários com 40 anos", {"faixa_etaria": "39-43"}),
     ],
 )  # fmt: skip
 def test_extracao_de_parametros(pergunta: str, esperado: dict[str, object]) -> None:
@@ -135,3 +137,17 @@ def test_serie_menciona_o_pico() -> None:
     linhas = [(date(2026, 1, 1), Decimal(10)), (date(2026, 2, 1), Decimal(30))]
     texto = redigir(CONSULTAS["evolucao_mensal"], {}, linhas)
     assert "02/2026" in texto and "30" in texto
+
+
+def test_idades_que_cruzam_faixas_geram_aviso() -> None:
+    p = extrair("quantos beneficiários de 30 a 50 anos?")
+    assert "faixa_etaria" not in p.valores and p.avisos
+
+
+@pytest.mark.parametrize(
+    "pergunta", ["qual hospital atendeu mais?", "quantos pacientes morreram em 2025?"]
+)
+def test_assunto_sem_dados_nao_e_respondido(pergunta: str) -> None:
+    p = extrair(pergunta)
+    rota = Roteador(list(CONSULTAS.values())).escolher(pergunta, set(p.valores), p.multiplos)
+    assert rota.fora_do_escopo

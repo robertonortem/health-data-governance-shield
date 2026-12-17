@@ -66,7 +66,8 @@ _FORA_DO_ESCOPO = (
     "reajuste", "previsao do tempo", "clima", "futebol", "dolar", "bolsa", "eleicao", "bolo",
     "medico especifico", "qual medico", "glosa", "glosas", "fila de espera", "satisfacao",
     "nps", "reclamacao", "reclamacoes", "prestador", "prestadores", "credenciado",
-    "credenciados", "hospitais", "laboratorios",
+    "credenciados", "hospital", "hospitais", "laboratorio", "laboratorios", "morreu",
+    "morreram", "morte", "mortes", "obito", "obitos", "mortalidade", "faleceu", "faleceram",
 )  # fmt: skip
 
 CONSULTA_POR_INTENCAO: dict[tuple[str, str | None], str] = {
@@ -75,8 +76,8 @@ CONSULTA_POR_INTENCAO: dict[tuple[str, str | None], str] = {
     ("atendimentos", "mes"): "evolucao_mensal",
     ("atendimentos", "grupo_cid"): "atendimentos_por_grupo_cid",
     ("valor", None): "valor_total",
-    ("valor", "uf"): "valor_total",
-    ("valor", "especialidade"): "valor_total",
+    ("valor", "uf"): "valor_por_uf",
+    ("valor", "especialidade"): "valor_por_especialidade",
     ("valor", "mes"): "valor_total",
     ("valor_medio", None): "ticket_medio_especialidade",
     ("valor_medio", "especialidade"): "ticket_medio_especialidade",
@@ -128,7 +129,9 @@ def _achar(normal: str, grupos: tuple[tuple[str, tuple[str, ...]], ...]) -> str 
     return None
 
 
-_MARCADOR_AGRUPAMENTO = r"\b(cada|por|entre|separad[ao]s? por|aberto por|dividid[ao]s? por)\s+"
+_MARCADOR_AGRUPAMENTO = (
+    r"\b(cada|por|entre|quais?|separad[ao]s? por|aberto por|dividid[ao]s? por)\s+"
+)
 
 
 def _dimensao_agrupada(normal: str) -> str | None:

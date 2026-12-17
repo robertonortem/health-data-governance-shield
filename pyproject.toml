@@ -1,6 +1,6 @@
 [project]
 name = "health-data-governance-shield"
-version = "0.2.0"
+version = "0.2.1"
 description = "Governança de dados, mascaramento LGPD e gateway de IA local governado para dados de saúde (100% sintéticos)."
 readme = "README.md"
 license = "MIT"

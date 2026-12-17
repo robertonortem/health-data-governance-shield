@@ -115,7 +115,40 @@ def _plano(normal: str) -> str | None:
     return None
 
 
-def _faixa(normal: str) -> str | None:
+_LIMITES_FAIXAS = ((0, 18), (19, 23), (24, 28), (29, 33), (34, 38), (39, 43), (44, 48),
+                   (49, 53), (54, 58))  # fmt: skip
+
+
+def _faixa_da_idade(idade: int) -> str:
+    for inicio, fim in _LIMITES_FAIXAS:
+        if inicio <= idade <= fim:
+            return f"{inicio:02d}-{fim:02d}"
+    return "59+"
+
+
+def _idades(normal: str) -> tuple[int, int] | None:
+    """ "de 19 a 23 anos", "entre 30 e 33 anos", "com 40 anos"."""
+    intervalo = re.search(r"\b(\d{1,3})\s*(?:a|e|ate|-)\s*(\d{1,3})\s*anos\b", normal)
+    if intervalo:
+        return int(intervalo.group(1)), int(intervalo.group(2))
+    unica = re.search(r"\b(\d{1,3})\s*anos\b", normal)
+    if unica:
+        return int(unica.group(1)), int(unica.group(1))
+    return None
+
+
+def _faixa(normal: str, avisos: list[str] | None = None) -> str | None:
+    idades = _idades(normal)
+    if idades:
+        inicio, fim = _faixa_da_idade(idades[0]), _faixa_da_idade(idades[1])
+        if inicio == fim:
+            return inicio
+        if avisos is not None:
+            avisos.append(
+                f"as idades {idades[0]} a {idades[1]} anos cruzam faixas da ANS ({inicio} e "
+                f"{fim}); os dados só existem por faixa, pergunte por uma delas"
+            )
+        return None
     rotulo = re.search(r"\b(00-18|19-23|24-28|29-33|34-38|39-43|44-48|49-53|54-58)\b", normal)
     if rotulo:
         return rotulo.group(1)
@@ -152,16 +185,16 @@ def extrair(pergunta: str) -> Parametros:
     for nome in sorted(UFS.values(), key=len, reverse=True):
         sem_estados = re.sub(rf"\b{nome}\b", " ", sem_estados)
     mes, ano = _periodo(sem_estados)
+    avisos: list[str] = []
     valores: dict[str, Valor] = {
         "uf": _uf(pergunta, normal),
         "especialidade": _especialidade(normal),
         "grupo_cid": _grupo_cid(normal),
         "plano": _plano(normal),
-        "faixa_etaria": _faixa(normal),
+        "faixa_etaria": _faixa(normal, avisos),
         "mes": mes.isoformat() if mes else None,
         "ano": ano,
     }
-    avisos = []
     if mes and not (INICIO_PERIODO <= mes <= DATA_CORTE):
         avisos.append(
             f"o mês {mes:%m/%Y} está fora do período dos dados "

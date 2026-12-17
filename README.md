@@ -33,7 +33,7 @@ Um chat que responde perguntas em português sobre os dados agregados, com gráf
 
 1. **Filtro de dado pessoal**: CPF (com dígito verificador), e-mail, telefone, cartão SUS e pedidos de dado individual ("liste os nomes dos pacientes") são bloqueados antes de tudo.
 2. **Parâmetros de lista fechada**: estado, especialidade, mês, ano, diagnóstico (CID), plano e faixa etária; texto livre nunca chega ao SQL.
-3. **Intenção**: a pergunta vira *medida* + *dimensão* e aponta uma das 9 consultas de [`approved_queries.yaml`](governance/approved_queries.yaml); um roteador TF-IDF com limiar fica de reserva.
+3. **Intenção**: a pergunta vira *medida* + *dimensão* e aponta uma das 11 consultas de [`approved_queries.yaml`](governance/approved_queries.yaml); um roteador TF-IDF com limiar fica de reserva.
 4. **Consulta aprovada** executada como `app_ai` (só as views Gold) e **resposta por modelo de frase**: todo número do texto sai do resultado (teste de propriedade).
 5. **Auditoria** de toda pergunta como `app_audit`, que insere e lê mas não altera nem apaga (teste); a pergunta é gravada já sanitizada.
 
@@ -115,7 +115,7 @@ Detalhes em [docs/ADR-001](docs/ADR-001_arquitetura_lgpd_ia.md) e no plano em [d
 sql/                 01 schemas e roles · 02 Raw · 03 quarentena · 04 Silver · 05 views Gold
 src/shield/          synthetic · carga · quality · catalog · privacy · silver · gold · sql_guard
                      pii_filter · params · intencao · router · gateway · auditoria · cli · ui/
-governance/          data_catalog.yaml (classificação LGPD) · approved_queries.yaml (9 consultas)
+governance/          data_catalog.yaml (classificação LGPD) · approved_queries.yaml (11 consultas)
 tests/unit/          regras puras, catálogo, validador, fuzzing
 tests/property/      Hypothesis: nenhum dado pessoal chega à Silver
 tests/integration/   PostgreSQL real: privilégios, pipeline, supressão, defesa em profundidade
